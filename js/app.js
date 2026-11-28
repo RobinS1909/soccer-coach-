@@ -34,6 +34,12 @@ async function start() {
     meldung(`Der Link aus der E-Mail funktioniert nicht (mehr): ${p.get('error_description')}. Bitte unter „Passwort vergessen?“ einen neuen anfordern.`);
   }
   window.addEventListener('hashchange', route);
+  // iPhone: Nach dem Schließen der Tastatur rutscht die Menüleiste manchmal an die falsche Stelle.
+  // Ein kurzes „Nachscrollen“ bringt sie zurück an den unteren Rand.
+  document.addEventListener('focusout', (ev) => {
+    if (!ev.target.matches('input, textarea, select')) return;
+    setTimeout(() => window.scrollTo(window.scrollX, window.scrollY), 80);
+  });
   document.addEventListener('click', (ev) => {
     if (!ev.target.closest('[data-zurueck]')) return;
     if (history.length > 1) history.back();
