@@ -192,8 +192,13 @@ async function anwesenheit(inhalt) {
   const status = (kid) => t?.anwesenheit.find((a) => a.kind_id === kid)?.anwesend;
   inhalt.innerHTML = `
     <section class="karte">
-      <label>Trainingstag<input type="date" id="tag" value="${tag}"></label>
-      <p class="klein">${ausIso(tag).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p class="klein" style="margin:0 0 8px">Trainingstag</p>
+      <div class="wochenwahl tageswahl">
+        <button class="rund" id="tag-vor" aria-label="Einen Tag zurück">‹</button>
+        <strong>${ausIso(tag).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</strong>
+        <button class="rund" id="tag-nach" aria-label="Einen Tag vor">›</button>
+      </div>
+      ${tag !== isoDatum() ? '<button class="link mitte block-link" id="tag-heute">Zurück zu heute</button>' : '<p class="klein mitte" style="margin:6px 0 0">Heute</p>'}
     </section>
     ${!t ? `<button class="knopf" id="anlegen">Training an diesem Tag eintragen</button>` : `
       <div class="zeile-knoepfe"><button class="knopf zweit" id="alleda">Alle waren da</button></div>
@@ -203,7 +208,9 @@ async function anwesenheit(inhalt) {
           <button class="anw ${s === false ? 'weg' : ''}" data-kid="${k.id}" data-wert="false">✗ Fehlt</button></div>`; }).join('')}</div>
       <p class="klein">Beim Eintragen sind erst einmal alle „da“ – tippe nur bei den Kindern auf „Fehlt“, die nicht da waren. Wer fehlt, bekommt 2 Extra-Einheiten in dieser Woche.</p>
       <button class="link" id="tr-loeschen">Dieses Training löschen</button>`}`;
-  $('#tag').addEventListener('change', (ev) => { tag = ev.target.value || isoDatum(); render(); });
+  $('#tag-vor').addEventListener('click', () => { tag = plusTage(tag, -1); render(); });
+  $('#tag-nach').addEventListener('click', () => { tag = plusTage(tag, 1); render(); });
+  $('#tag-heute')?.addEventListener('click', () => { tag = isoDatum(); render(); });
   $('#anlegen')?.addEventListener('click', async () => {
     await td.trainingAnlegen(tag);
     // Alle zunächst als „da“ eintragen – dann nur noch die Fehlenden antippen

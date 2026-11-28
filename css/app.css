@@ -266,3 +266,11 @@ body.druckmodus > *:not(.code-liste-seite):not(.feier) { display: none !importan
 .team-prozent { color: var(--gelb); font-weight: 900; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .team-balken { margin: 4px 0; height: 14px; }
 .team-balken span { background: linear-gradient(90deg, var(--gelb), #ffe866); }
+
+/* iPhone: Eingabefelder nie breiter als ihr Kasten */
+input, textarea, select { max-width: 100%; min-width: 0; }
+input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: none; }
+.tageswahl strong { font-size: 1.05rem; text-align: center; flex: 1; }
+.block-link { display: block; margin: 6px auto 0; }
+/* Menüleiste: eigene Ebene, damit iOS sie zuverlässig am unteren Rand hält */
+.nav { transform: translateZ(0); -webkit-transform: translateZ(0); }
