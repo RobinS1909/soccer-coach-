@@ -318,3 +318,20 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .aw-kopf .kurz { display: none; }
 .aw-kopf > span { white-space: nowrap; overflow: hidden; }
 @media (max-width: 400px) { .aw-kopf .lang { display: none; } .aw-kopf .kurz { display: inline; } }
+
+/* Andere Übungen ohne Handy */
+.sonstige-eintrag { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; padding: 12px 14px; }
+.sonstige-eintrag.anerkannt { border-color: rgba(47, 191, 113, .6); }
+.sonstige-eintrag.abgelehnt { opacity: .7; }
+.sonstige-eintrag p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.sonstige-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; }
+.sonstige-status { font-size: .85rem; color: var(--grau); }
+.sonstige-eintrag.anerkannt .sonstige-status { color: var(--gruen); }
+.sonstige-form { text-align: left; max-height: 90vh; overflow-y: auto; }
+.sonstige-form select { display: block; width: 100%; margin-top: 6px; padding: 12px; font: inherit; background: var(--schwarz); color: var(--weiss); border: 2px solid var(--linie); border-radius: 12px; }
+#sonstige-neu { margin-bottom: 8px; }
+.pruefen { border-color: var(--gelb); }
+.zaehler { display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 99px; background: var(--gelb); color: var(--schwarz); font-size: .85rem; vertical-align: middle; }
+.pruef-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.pruef-knoepfe label { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.pruef-knoepfe select { font: inherit; padding: 8px; background: var(--schwarz); color: var(--weiss); border: 2px solid var(--linie); border-radius: 10px; }

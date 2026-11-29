@@ -20,6 +20,7 @@ erledigt hat.
 | Zugangscode (nur verschlüsselt gespeichert) | Anmeldung ohne E-Mail und Passwort |
 | Erledigte Übung + Datum | Trainingsfortschritt |
 | Anwesenheit beim Mannschaftstraining | Berechnung der Heimeinheiten der Woche |
+| Freiwillig eingetragene „andere Übungen“ (Tag, Dauer, Stichpunkte) | damit auch Training ohne Handy zählt |
 
 **Nicht** gespeichert werden: Nachname, E-Mail-Adresse, Geburtsdatum, Fotos, Standort oder
 Gerätedaten. Es gibt **kein Tracking, keine Werbung und keine Analyse-Tools**.

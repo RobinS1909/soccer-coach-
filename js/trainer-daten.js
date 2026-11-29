@@ -16,6 +16,8 @@ const supabase = {
   kindAnlegen: (name) => db.rpc('trainer_kind_anlegen', { p_name: name }),
   codeNeu: (id) => db.rpc('trainer_code_neu', { p_kind: id }),
   kindLoeschen: (id) => db.loeschen(`kind?id=eq.${id}`),
+  sonstige: (von, bis) => db.lesen(`sonstige_uebung?select=id,kind_id,datum,minuten,text,status,aufgaben&datum=gte.${von}&datum=lt.${bis}&order=datum.desc`),
+  sonstigeSetzen: (id, status, aufgaben) => db.aendern(`sonstige_uebung?id=eq.${id}`, { status, aufgaben }),
   trainerListe: () => db.rpc('trainer_liste', {}),
   trainerFreischalten: (email) => db.rpc('trainer_freischalten', { p_email: email }),
   trainerEntfernen: (email) => db.rpc('trainer_entfernen', { p_email: email }),
