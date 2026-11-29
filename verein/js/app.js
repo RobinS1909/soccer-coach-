@@ -141,7 +141,7 @@ function zeigeSeite() {
 // ---------- Anmeldung & Einladung (nur online) ----------
 function vollbild(html) {
   document.body.classList.add('ohne-nav');
-  inhalt().innerHTML = `<div class="anmeldung"><div class="marke-kopf gross"><img src="../icons/logo-klein.png" alt="" width="56" height="56"><div><strong>SV Soltau</strong><span>Teamzentrale</span></div></div>${html}</div>`;
+  inhalt().innerHTML = `<div class="anmeldung"><div class="marke-kopf gross"><img src="bilder/wappen.png" alt="Wappen SV Soltau" width="72" height="72"><div><strong>SV Soltau</strong><span>Teamzentrale</span></div></div>${html}</div>`;
 }
 
 function anmeldeSeite(meldung = '') {
