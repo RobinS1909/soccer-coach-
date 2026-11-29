@@ -9,8 +9,6 @@ let daten;
 let tab = 'uebersicht';
 let woche = wocheVon();
 let tag = isoDatum();
-let zeitraum = 4; // Wochen oder 'alle'
-let sortierung = 'gesamt';
 
 export function zeigeTrainer(container, inhalt, unterseite) {
   el = container;
@@ -448,72 +446,52 @@ async function team(inhalt) {
   });
 }
 
-// ---------- Auswertung: Trainingsteilnahme + Heimaufgaben in Prozent ----------
-const farbe = (p) => (p === null ? '' : p >= 80 ? 'gut' : p >= 50 ? 'mittel' : 'schwach');
-const prozentText = (p) => (p === null ? '–' : `${p} %`);
+// ---------- Auswertung: pro Woche 100 % = Training 20 % + 4 Aufgaben je 20 % ----------
+const farbe = (p) => (p === null ? '' : p >= 80 ? 'gut' : p >= 40 ? 'mittel' : 'schwach');
+let awWoche = wocheVon();
 
 async function auswertungAnzeigen(inhalt) {
-  const bis = wocheVon(); // aktuelle Woche zählt noch nicht – sie läuft ja noch
-  const [kids, erlAlle, trAlle] = await Promise.all([td.kinder(), td.erledigungen('2000-01-01', bis), td.trainings('2000-01-01', bis)]);
-  const ersteWoche = [...erlAlle.map((e) => e.datum), ...trAlle.map((t) => t.datum)].sort()[0];
-  let von = zeitraum === 'alle' ? (ersteWoche ? wocheVon(ausIso(ersteWoche)) : bis) : plusTage(bis, -7 * zeitraum);
-  const wochen = [];
-  for (let w = von; w < bis; w = plusTage(w, 7)) wochen.push(w);
-  const plaene = wochen.length ? await td.plaene(von, bis) : [];
+  const schnittBis = wocheVon();
+  const schnittVon = plusTage(schnittBis, -28); // letzte 4 abgeschlossene Wochen
+  const von = awWoche < schnittVon ? awWoche : schnittVon;
+  const bis = plusTage(awWoche > schnittBis ? awWoche : schnittBis, 7);
+  const [kids, erl, tr, plaene] = await Promise.all([td.kinder(), td.erledigungen(von, bis), td.trainings(von, bis), td.plaene(von, bis)]);
   const planFuer = (w) => {
     const eigen = plaene.filter((p) => p.woche === w && p.art === 'basis').map((p) => p.uebung_id);
     return { basis: eigen.length ? eigen : standardPlan(daten, w).basis };
   };
-  const erl = erlAlle.filter((e) => e.datum >= von);
-  const tr = trAlle.filter((t) => t.datum >= von);
-  let zeilen = auswertung({ kinder: kids, erledigungen: erl, trainings: tr, wochen, planFuer });
-  const sortierer = {
-    gesamt: (a, b) => (b.gesamt ?? -1) - (a.gesamt ?? -1) || a.name.localeCompare(b.name, 'de'),
-    training: (a, b) => (b.trainingProzent ?? -1) - (a.trainingProzent ?? -1) || a.name.localeCompare(b.name, 'de'),
-    heim: (a, b) => (b.heimProzent ?? -1) - (a.heimProzent ?? -1) || a.name.localeCompare(b.name, 'de'),
-    name: (a, b) => a.name.localeCompare(b.name, 'de'),
-  };
-  zeilen = [...zeilen].sort(sortierer[sortierung]);
-  const schnitt = (feld) => { const w = zeilen.map((z) => z[feld]).filter((x) => x !== null); return w.length ? Math.round(w.reduce((a, b) => a + b, 0) / w.length) : null; };
-  const zeitraumText = wochen.length ? `${ausIso(von).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}–${ausIso(plusTage(bis, -1)).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} · ${wochen.length} ${wochen.length === 1 ? 'Woche' : 'Wochen'}` : '';
-  const balken = (p) => `<span class="aw-balken ${farbe(p)}"><span style="width:${p ?? 0}%"></span></span>`;
+  const schnittWochen = [0, 1, 2, 3].map((n) => plusTage(schnittVon, 7 * n));
+  const zeilen = auswertung({ kinder: kids, erledigungen: erl, trainings: tr, woche: awWoche, schnittWochen, planFuer })
+    .sort((a, b) => b.prozent - a.prozent || a.name.localeCompare(b.name, 'de'));
+  const trainingsWoche = tr.filter((t) => t.datum >= awWoche && t.datum < plusTage(awWoche, 7)).length;
+  const aufgabenAnzahl = planFuer(awWoche).basis.length;
+  const proAufgabe = trainingsWoche ? Math.round(80 / (aufgabenAnzahl || 1)) : Math.round(100 / (aufgabenAnzahl || 1));
+  const laeuft = awWoche === wocheVon();
+  const trainingZeichen = (z) => (!z.trainingsGesamt ? '<span class="aw-t leer" title="kein Training eingetragen">–</span>'
+    : z.trainingsDa ? `<span class="aw-t da" title="war beim Training">✓</span>` : `<span class="aw-t weg" title="hat gefehlt">✗</span>`);
+  const punkteZeichen = (z) => Array.from({ length: z.aufgabenGesamt }, (_, i) => `<span class="aw-punkt ${i < z.aufgaben ? 'voll' : ''}"></span>`).join('');
 
   inhalt.innerHTML = `
-    <div class="filter aw-filter">
-      ${[[4, '4 Wochen'], [8, '8 Wochen'], ['alle', 'Gesamt']].map(([z, t]) => `<button class="chip ${zeitraum === z ? 'gelb' : ''}" data-zeitraum="${z}">${t}</button>`).join('')}
-    </div>
-    ${!wochen.length ? '<div class="hinweis">Noch keine abgeschlossene Woche – die Auswertung startet nach der ersten vollen Trainingswoche.</div>' : `
-    <section class="karte">
-      <p class="klein">${esc(zeitraumText)} (abgeschlossene Wochen)</p>
-      <div class="aw-schnitt">
-        <div><span class="klein">Ø Gesamt</span><strong class="${farbe(schnitt('gesamt'))}">${prozentText(schnitt('gesamt'))}</strong></div>
-        <div><span class="klein">Ø Training</span><strong class="${farbe(schnitt('trainingProzent'))}">${prozentText(schnitt('trainingProzent'))}</strong></div>
-        <div><span class="klein">Ø Zuhause</span><strong class="${farbe(schnitt('heimProzent'))}">${prozentText(schnitt('heimProzent'))}</strong></div>
-      </div>
-      <p class="klein">Gesamt = Mittelwert aus Trainingsteilnahme und Heimaufgaben. 🟢 ab 80 % · 🟡 ab 50 % · 🔴 darunter</p>
+    <div class="wochenwahl"><button class="rund" id="aw-vor" aria-label="Vorige Woche">‹</button><strong>${esc(wochenText(awWoche))}</strong><button class="rund" id="aw-nach" aria-label="Nächste Woche" ${laeuft ? 'disabled' : ''}>›</button></div>
+    <section class="karte aw-regel">
+      <p><strong>100 % pro Woche:</strong> ${trainingsWoche ? `🏟️ Training vor Ort <strong>20 %</strong> + 🏠 ${aufgabenAnzahl} Aufgaben je <strong>${proAufgabe} %</strong>` : `🏠 ${aufgabenAnzahl} Aufgaben je <strong>${proAufgabe} %</strong> (diese Woche ist kein Training eingetragen)`}</p>
+      ${laeuft ? '<p class="klein">Diese Woche läuft noch – Aufgaben können bis Sonntag erledigt werden.</p>' : ''}
     </section>
-    <div class="aw-sort klein">Sortieren: ${[['gesamt', 'Gesamt'], ['training', 'Training'], ['heim', 'Heimaufgaben'], ['name', 'Name']].map(([k, t]) => `<button class="link ${sortierung === k ? 'aktiv' : ''}" data-sort="${k}">${t}</button>`).join(' ')}</div>
-    <div class="liste">${zeilen.map((z, i) => `
-      <details class="kind-zeile aw-zeile">
-        <summary>
-          <span class="aw-platz">${sortierung === 'name' ? '' : i + 1}</span>
-          <span class="name">${esc(z.name)}</span>
-          <span class="aw-gesamt ${farbe(z.gesamt)}">${prozentText(z.gesamt)}</span>
-        </summary>
-        <div class="aw-detail">
-          <div class="aw-wert"><span class="aw-label">🏟️ Training</span>${balken(z.trainingProzent)}<strong>${prozentText(z.trainingProzent)}</strong><span class="klein">${z.trainings ? `${z.da} von ${z.trainings} Trainings da` : 'keine Trainings eingetragen'}</span></div>
-          <div class="aw-wert"><span class="aw-label">🏠 Zuhause</span>${balken(z.heimProzent)}<strong>${prozentText(z.heimProzent)}</strong><span class="klein">${z.soll ? `${z.ist} von ${z.soll} Einheiten · Wochenziel ${z.zielWochen}× von ${z.wochen} erreicht` : '–'}</span></div>
-          ${z.aktiv ? '' : '<p class="klein">Noch keine Aktivität – weder abgehakt noch beim Training eingetragen.</p>'}
-        </div>
-      </details>`).join('') || '<p>Noch keine Kinder angelegt.</p>'}</div>
-    <button class="knopf zweit" id="aw-kopieren">📋 Auswertung als Tabelle kopieren</button>
-    <p class="klein">Nur für das Trainerteam. Grundlage sind nur Anwesenheit und erledigte Heimeinheiten – es werden keine zusätzlichen Daten gespeichert.</p>`}`;
-  inhalt.querySelectorAll('[data-zeitraum]').forEach((b) => b.addEventListener('click', () => { zeitraum = b.dataset.zeitraum === 'alle' ? 'alle' : Number(b.dataset.zeitraum); render(); }));
-  inhalt.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => { sortierung = b.dataset.sort; render(); }));
-  $('#aw-kopieren')?.addEventListener('click', async () => {
-    const kopf = ['Name', 'Gesamt %', 'Training %', 'Trainings da', 'Trainings gesamt', 'Heimaufgaben %', 'Einheiten erledigt', 'Einheiten Soll', 'Wochenziel erreicht'];
-    const zeilenText = zeilen.map((z) => [z.name, z.gesamt ?? '', z.trainingProzent ?? '', z.da, z.trainings, z.heimProzent ?? '', z.ist, z.soll, `${z.zielWochen}/${z.wochen}`].join('\t'));
-    const text = [`Auswertung U10 · ${zeitraumText}`, kopf.join('\t'), ...zeilenText].join('\n');
+    <div class="aw-kopf klein"><span>Spieler</span><span><span class="lang">Training</span><span class="kurz" aria-label="Training">🏟️</span></span><span><span class="lang">Aufgaben</span><span class="kurz" aria-label="Aufgaben">🏠</span></span><span>Woche</span></div>
+    <div class="liste aw-liste">${zeilen.map((z) => `
+      <div class="aw-zeile">
+        <span class="name">${esc(z.name)}<span class="klein aw-schnitt-klein">${z.schnitt === null ? '' : `Ø 4 Wo.: ${z.schnitt} %`}</span></span>
+        ${trainingZeichen(z)}
+        <span class="aw-punkte" aria-label="${z.aufgaben} von ${z.aufgabenGesamt} Aufgaben">${punkteZeichen(z)}</span>
+        <strong class="aw-prozent ${farbe(z.prozent)}">${z.prozent} %</strong>
+      </div>`).join('') || '<p>Noch keine Kinder angelegt.</p>'}</div>
+    <p class="klein">✓ beim Training · ✗ gefehlt · – kein Training eingetragen · ● erledigte Aufgabe. „Ø 4 Wochen“ = Schnitt der letzten 4 abgeschlossenen Wochen. Nur für Trainer sichtbar.</p>
+    <button class="knopf zweit" id="aw-kopieren">📋 Als Tabelle kopieren</button>`;
+  $('#aw-vor').addEventListener('click', () => { awWoche = plusTage(awWoche, -7); render(); });
+  $('#aw-nach').addEventListener('click', () => { if (!laeuft) { awWoche = plusTage(awWoche, 7); render(); } });
+  $('#aw-kopieren').addEventListener('click', async () => {
+    const text = [`Auswertung U10 · ${wochenText(awWoche)}`, ['Name', 'Training', 'Aufgaben', 'Woche %', 'Ø 4 Wochen %'].join('\t'),
+      ...zeilen.map((z) => [z.name, z.trainingsGesamt ? `${z.trainingsDa}/${z.trainingsGesamt}` : '–', `${z.aufgaben}/${z.aufgabenGesamt}`, z.prozent, z.schnitt ?? ''].join('\t'))].join('\n');
     let kopiert = false;
     try { await navigator.clipboard.writeText(text); kopiert = true; } catch { /* Anzeige unten */ }
     zeigeText(kopiert ? 'Kopiert! In Excel, Numbers oder Notizen einfügen.' : 'Text markieren und kopieren:', text);
