@@ -1,5 +1,29 @@
 # Hosting für die Vereins-Apps (und eine Arbeits-App): Lohnt sich Hostinger?
 
+## Der Plan für Robin (ca. 6 Projekte)
+
+Geplant sind die Teamzentrale, die Soccer-App für alle Jahrgänge, ein Dashboard für die Arbeit
+und 2–3 weitere Projekte.
+
+| Bereich | Wo | Wer zahlt | Kosten/Monat |
+|---|---|---|---|
+| **Verein**: Teamzentrale, Soccer-App, weitere Vereins-Apps | **1 Supabase-Projekt** (Konto des Vereins) + GitHub Pages | Verein | 0 € im Pilot, dann **25 $** (Pro, tägliche Backups) |
+| **Eigene Projekte**: Arbeits-Dashboard*, 2–3 weitere | **Hostinger VPS KVM 2** (8 GB RAM) mit Coolify, Rechenzentrum EU | Robin | ca. **9 $** (24 Mon. im Voraus), danach ca. **15 $** |
+
+\* Nur, wenn der Arbeitgeber zustimmt bzw. keine Firmendaten verarbeitet werden. Sonst stellt die Firma das Hosting.
+
+**Warum diese Aufteilung:**
+- **Vereinsdaten bei Supabase Cloud:** Kinderdaten, Passfotos und Geburtsurkunden liegen dort mit
+  täglichen Backups und ohne eigenen Server, um den sich jemand kümmern muss. Das Konto gehört dem
+  Verein, sodass die Apps weiterlaufen, auch wenn sich Zuständigkeiten ändern.
+- **Eigene Projekte auf dem VPS:** Fester Preis, egal wie viele Projekte. Zum Vergleich: Bei Supabase
+  Pro kosten 4 eigene Projekte etwa 25 $ + 3 × 10 $ = 55 $/Monat, beim VPS ca. 15 $.
+- **Nicht KVM 1:** 4 GB RAM sind für Supabase plus weitere Apps zu knapp.
+- **Kein Hostinger-Webhosting (Premium/Business) nötig:** Es bringt für diese Apps nichts.
+
+---
+
+
 Stand: 29.11.2026. Die Preise stammen aus Vergleichsportalen in US-Dollar, Stand November 2026.
 Die Seite von Hostinger selbst konnte ich von hier aus nicht abrufen.
 **Vor dem Kauf bitte auf hostinger.de prüfen.**
