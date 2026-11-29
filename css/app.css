@@ -296,3 +296,26 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .kind-option.aktiv { border-color: var(--gelb); }
 .kind-name { flex: 1; text-align: left; font: inherit; font-weight: 800; font-size: 1.1rem; color: var(--weiss); background: none; border: 0; padding: 12px 10px; min-height: 52px; cursor: pointer; }
 .kind-option.aktiv .kind-name { color: var(--gelb); }
+
+/* Auswertung */
+.aw-filter { margin: 0 0 12px; }
+.aw-filter .chip { font: inherit; font-weight: 700; cursor: pointer; }
+.aw-schnitt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; text-align: center; }
+.aw-schnitt > div { background: var(--flaeche-2); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px; }
+.aw-schnitt strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.aw-schnitt .klein { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gut { color: var(--gruen); } .mittel { color: var(--gelb); } .schwach { color: var(--rot); }
+.aw-sort { margin: 4px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.aw-sort .link { padding: 8px 6px; }
+.aw-sort .link.aktiv { font-weight: 800; text-decoration-thickness: 3px; }
+.aw-platz { width: 26px; text-align: center; color: var(--grau); font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
+.aw-gesamt { font-weight: 900; font-size: 1.15rem; flex: none; font-variant-numeric: tabular-nums; }
+.aw-detail { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.aw-wert { display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content; align-items: center; gap: 10px; }
+.aw-label, .aw-wert strong { white-space: nowrap; }
+.aw-wert .klein { grid-column: 1 / -1; margin-top: -4px; }
+.aw-wert strong { text-align: right; font-variant-numeric: tabular-nums; }
+.aw-balken { height: 10px; background: var(--flaeche-2); border-radius: 99px; overflow: hidden; display: block; }
+.aw-balken span { display: block; height: 100%; background: var(--grau); }
+.aw-balken.gut span { background: var(--gruen); } .aw-balken.mittel span { background: var(--gelb); } .aw-balken.schwach span { background: var(--rot); }
+

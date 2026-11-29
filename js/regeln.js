@@ -66,3 +66,34 @@ export function standardPlan(daten, wocheIso) {
   const i = kw(wocheIso) % liste.length;
   return { ...liste[i], nummer: i + 1, anzahl: liste.length };
 }
+
+/**
+ * Auswertung pro Kind über mehrere abgeschlossene Wochen.
+ * wochen: Liste von Montagen (ISO); planFuer(woche) -> {basis:[...]}.
+ * erledigungen: [{kind_id, uebung_id, datum}], trainings: [{id, datum, anwesenheit:[{kind_id, anwesend}]}]
+ * Gewertet wird ab der ersten Aktivität eines Kindes (Abhaken oder Training), damit
+ * später angelegte Kinder nicht für Wochen davor schlechter dastehen.
+ */
+export function auswertung({ kinder, erledigungen, trainings, wochen, planFuer }) {
+  const woche = (iso) => wocheVon(ausIso(iso));
+  return kinder.map((k) => {
+    const meine = erledigungen.filter((e) => e.kind_id === k.id);
+    const anw = trainings.flatMap((t) => t.anwesenheit.filter((a) => a.kind_id === k.id).map((a) => ({ datum: t.datum, da: a.anwesend })));
+    const ersteAktiv = [...meine.map((e) => woche(e.datum)), ...anw.map((a) => woche(a.datum))].sort()[0] || null;
+    const gezaehlt = ersteAktiv ? wochen.filter((w) => w >= ersteAktiv) : []; // ohne Aktivität: noch keine Wertung
+    let ist = 0, soll = 0, zielWochen = 0;
+    for (const w of gezaehlt) {
+      const verpasst = anw.filter((a) => !a.da && inWoche(a.datum, w)).length;
+      const r = berechneWoche({ basis: planFuer(w).basis, verpasst, erledigt: meine.filter((e) => inWoche(e.datum, w)).map((e) => e.uebung_id) });
+      ist += r.ist; soll += r.soll; if (r.fertig) zielWochen++;
+    }
+    const imZeitraum = anw.filter((a) => wochen.some((w) => inWoche(a.datum, w)));
+    const da = imZeitraum.filter((a) => a.da).length;
+    const trainingsAnzahl = imZeitraum.length;
+    const heimProzent = soll ? Math.round((ist / soll) * 100) : null;
+    const trainingProzent = trainingsAnzahl ? Math.round((da / trainingsAnzahl) * 100) : null;
+    const teile = [heimProzent, trainingProzent].filter((x) => x !== null);
+    const gesamt = teile.length ? Math.round(teile.reduce((a, b) => a + b, 0) / teile.length) : null;
+    return { id: k.id, name: k.name, da, trainings: trainingsAnzahl, trainingProzent, ist, soll, heimProzent, zielWochen, wochen: gezaehlt.length, gesamt, aktiv: Boolean(ersteAktiv) };
+  });
+}

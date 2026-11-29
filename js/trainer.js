@@ -1,7 +1,7 @@
 // Trainer-Bereich: Übersicht, Anwesenheit, Wochenplan, Kinder verwalten.
 import { demo, trainerSitzung, trainerLogin, trainerLogout, passwortVergessen, passwortSetzen } from './api.js';
 import { daten as td } from './trainer-daten.js';
-import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw } from './regeln.js';
+import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung } from './regeln.js';
 import { esc, $, frage, meldung } from './util.js';
 
 let el;
@@ -9,6 +9,8 @@ let daten;
 let tab = 'uebersicht';
 let woche = wocheVon();
 let tag = isoDatum();
+let zeitraum = 4; // Wochen oder 'alle'
+let sortierung = 'gesamt';
 
 export function zeigeTrainer(container, inhalt, unterseite) {
   el = container;
@@ -81,7 +83,7 @@ function zeigeLogin(meldung = '') {
 }
 
 async function render() {
-  const tabs = { uebersicht: 'Übersicht', anwesenheit: 'Anwesenheit', plan: 'Wochenplan', kinder: 'Kinder', team: 'Team' };
+  const tabs = { uebersicht: 'Übersicht', auswertung: 'Auswertung', anwesenheit: 'Anwesenheit', plan: 'Wochenplan', kinder: 'Kinder', team: 'Team' };
   el.innerHTML = `
     <div class="kopfzeile"><h1>Trainer</h1><div><a class="link" href="#/qr">QR-Code</a><button class="link" id="logout">Abmelden</button></div></div>
     <div class="tabs">${Object.entries(tabs).map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'aktiv' : ''}">${n}</button>`).join('')}</div>
@@ -95,6 +97,7 @@ async function render() {
     if (tab === 'plan') await plan(inhalt);
     if (tab === 'kinder') await kinder(inhalt);
     if (tab === 'team') await team(inhalt);
+    if (tab === 'auswertung') await auswertungAnzeigen(inhalt);
   } catch (e) {
     if (e.status === 401 || !trainerSitzung()) return zeigeLogin('Bitte neu anmelden.');
     inhalt.innerHTML = `<div class="hinweis">Fehler: ${esc(e.message)}</div>`;
@@ -442,5 +445,77 @@ async function team(inhalt) {
     } catch (e) {
       $('#pw-fehler').textContent = e.message;
     }
+  });
+}
+
+// ---------- Auswertung: Trainingsteilnahme + Heimaufgaben in Prozent ----------
+const farbe = (p) => (p === null ? '' : p >= 80 ? 'gut' : p >= 50 ? 'mittel' : 'schwach');
+const prozentText = (p) => (p === null ? '–' : `${p} %`);
+
+async function auswertungAnzeigen(inhalt) {
+  const bis = wocheVon(); // aktuelle Woche zählt noch nicht – sie läuft ja noch
+  const [kids, erlAlle, trAlle] = await Promise.all([td.kinder(), td.erledigungen('2000-01-01', bis), td.trainings('2000-01-01', bis)]);
+  const ersteWoche = [...erlAlle.map((e) => e.datum), ...trAlle.map((t) => t.datum)].sort()[0];
+  let von = zeitraum === 'alle' ? (ersteWoche ? wocheVon(ausIso(ersteWoche)) : bis) : plusTage(bis, -7 * zeitraum);
+  const wochen = [];
+  for (let w = von; w < bis; w = plusTage(w, 7)) wochen.push(w);
+  const plaene = wochen.length ? await td.plaene(von, bis) : [];
+  const planFuer = (w) => {
+    const eigen = plaene.filter((p) => p.woche === w && p.art === 'basis').map((p) => p.uebung_id);
+    return { basis: eigen.length ? eigen : standardPlan(daten, w).basis };
+  };
+  const erl = erlAlle.filter((e) => e.datum >= von);
+  const tr = trAlle.filter((t) => t.datum >= von);
+  let zeilen = auswertung({ kinder: kids, erledigungen: erl, trainings: tr, wochen, planFuer });
+  const sortierer = {
+    gesamt: (a, b) => (b.gesamt ?? -1) - (a.gesamt ?? -1) || a.name.localeCompare(b.name, 'de'),
+    training: (a, b) => (b.trainingProzent ?? -1) - (a.trainingProzent ?? -1) || a.name.localeCompare(b.name, 'de'),
+    heim: (a, b) => (b.heimProzent ?? -1) - (a.heimProzent ?? -1) || a.name.localeCompare(b.name, 'de'),
+    name: (a, b) => a.name.localeCompare(b.name, 'de'),
+  };
+  zeilen = [...zeilen].sort(sortierer[sortierung]);
+  const schnitt = (feld) => { const w = zeilen.map((z) => z[feld]).filter((x) => x !== null); return w.length ? Math.round(w.reduce((a, b) => a + b, 0) / w.length) : null; };
+  const zeitraumText = wochen.length ? `${ausIso(von).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}–${ausIso(plusTage(bis, -1)).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })} · ${wochen.length} ${wochen.length === 1 ? 'Woche' : 'Wochen'}` : '';
+  const balken = (p) => `<span class="aw-balken ${farbe(p)}"><span style="width:${p ?? 0}%"></span></span>`;
+
+  inhalt.innerHTML = `
+    <div class="filter aw-filter">
+      ${[[4, '4 Wochen'], [8, '8 Wochen'], ['alle', 'Gesamt']].map(([z, t]) => `<button class="chip ${zeitraum === z ? 'gelb' : ''}" data-zeitraum="${z}">${t}</button>`).join('')}
+    </div>
+    ${!wochen.length ? '<div class="hinweis">Noch keine abgeschlossene Woche – die Auswertung startet nach der ersten vollen Trainingswoche.</div>' : `
+    <section class="karte">
+      <p class="klein">${esc(zeitraumText)} (abgeschlossene Wochen)</p>
+      <div class="aw-schnitt">
+        <div><span class="klein">Ø Gesamt</span><strong class="${farbe(schnitt('gesamt'))}">${prozentText(schnitt('gesamt'))}</strong></div>
+        <div><span class="klein">Ø Training</span><strong class="${farbe(schnitt('trainingProzent'))}">${prozentText(schnitt('trainingProzent'))}</strong></div>
+        <div><span class="klein">Ø Zuhause</span><strong class="${farbe(schnitt('heimProzent'))}">${prozentText(schnitt('heimProzent'))}</strong></div>
+      </div>
+      <p class="klein">Gesamt = Mittelwert aus Trainingsteilnahme und Heimaufgaben. 🟢 ab 80 % · 🟡 ab 50 % · 🔴 darunter</p>
+    </section>
+    <div class="aw-sort klein">Sortieren: ${[['gesamt', 'Gesamt'], ['training', 'Training'], ['heim', 'Heimaufgaben'], ['name', 'Name']].map(([k, t]) => `<button class="link ${sortierung === k ? 'aktiv' : ''}" data-sort="${k}">${t}</button>`).join(' ')}</div>
+    <div class="liste">${zeilen.map((z, i) => `
+      <details class="kind-zeile aw-zeile">
+        <summary>
+          <span class="aw-platz">${sortierung === 'name' ? '' : i + 1}</span>
+          <span class="name">${esc(z.name)}</span>
+          <span class="aw-gesamt ${farbe(z.gesamt)}">${prozentText(z.gesamt)}</span>
+        </summary>
+        <div class="aw-detail">
+          <div class="aw-wert"><span class="aw-label">🏟️ Training</span>${balken(z.trainingProzent)}<strong>${prozentText(z.trainingProzent)}</strong><span class="klein">${z.trainings ? `${z.da} von ${z.trainings} Trainings da` : 'keine Trainings eingetragen'}</span></div>
+          <div class="aw-wert"><span class="aw-label">🏠 Zuhause</span>${balken(z.heimProzent)}<strong>${prozentText(z.heimProzent)}</strong><span class="klein">${z.soll ? `${z.ist} von ${z.soll} Einheiten · Wochenziel ${z.zielWochen}× von ${z.wochen} erreicht` : '–'}</span></div>
+          ${z.aktiv ? '' : '<p class="klein">Noch keine Aktivität – weder abgehakt noch beim Training eingetragen.</p>'}
+        </div>
+      </details>`).join('') || '<p>Noch keine Kinder angelegt.</p>'}</div>
+    <button class="knopf zweit" id="aw-kopieren">📋 Auswertung als Tabelle kopieren</button>
+    <p class="klein">Nur für das Trainerteam. Grundlage sind nur Anwesenheit und erledigte Heimeinheiten – es werden keine zusätzlichen Daten gespeichert.</p>`}`;
+  inhalt.querySelectorAll('[data-zeitraum]').forEach((b) => b.addEventListener('click', () => { zeitraum = b.dataset.zeitraum === 'alle' ? 'alle' : Number(b.dataset.zeitraum); render(); }));
+  inhalt.querySelectorAll('[data-sort]').forEach((b) => b.addEventListener('click', () => { sortierung = b.dataset.sort; render(); }));
+  $('#aw-kopieren')?.addEventListener('click', async () => {
+    const kopf = ['Name', 'Gesamt %', 'Training %', 'Trainings da', 'Trainings gesamt', 'Heimaufgaben %', 'Einheiten erledigt', 'Einheiten Soll', 'Wochenziel erreicht'];
+    const zeilenText = zeilen.map((z) => [z.name, z.gesamt ?? '', z.trainingProzent ?? '', z.da, z.trainings, z.heimProzent ?? '', z.ist, z.soll, `${z.zielWochen}/${z.wochen}`].join('\t'));
+    const text = [`Auswertung U10 · ${zeitraumText}`, kopf.join('\t'), ...zeilenText].join('\n');
+    let kopiert = false;
+    try { await navigator.clipboard.writeText(text); kopiert = true; } catch { /* Anzeige unten */ }
+    zeigeText(kopiert ? 'Kopiert! In Excel, Numbers oder Notizen einfügen.' : 'Text markieren und kopieren:', text);
   });
 }
