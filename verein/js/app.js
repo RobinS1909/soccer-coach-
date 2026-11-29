@@ -12,13 +12,14 @@ import * as spielerS from './seiten/spieler.js';
 import * as team from './seiten/team.js';
 import * as verein from './seiten/verein.js';
 import * as erlaubnis from './seiten/erlaubnis.js';
+import * as anmeldung from './seiten/anmeldung.js';
 
 const SEITEN = {
   'uebersicht/start': uebersicht.start,
   'training/kalender': training.kalender, 'training/einheit': training.einheit, 'training/uebungen': training.uebungen,
   'training/analyse': training.analyse, 'training/plaetze': training.plaetzeSeite,
   'spiele/spielplan': spiele.spielplan, 'spiele/vorbereitung': spiele.vorbereitung, 'spiele/aufstellung': spiele.aufstellung, 'spiele/bericht': spiele.bericht,
-  'spieler/kader': spielerS.kaderSeite, 'spieler/spielerlaubnis': erlaubnis.uebersicht, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
+  'spieler/kader': spielerS.kaderSeite, 'spieler/spielerlaubnis': erlaubnis.uebersicht, 'spieler/neuanmeldung': anmeldung.trainerSeite, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
   'team/abwesenheiten': team.abwesenheiten, 'team/material': team.material, 'team/kasse': team.kasse,
   'scouting/watchlist': verein.watchlist, 'scouting/berichte': verein.berichte,
   'verein/mannschaften': verein.mannschaften, 'verein/trainerteam': verein.trainerteam, 'verein/benutzer': verein.benutzer, 'verein/einstellungen': verein.einstellungen,
@@ -113,6 +114,8 @@ function zeigeSeite() {
   document.querySelectorAll('.blatt-huelle').forEach((x) => x.remove());
   const [bId, sId, param] = location.hash.replace(/^#\/?/, '').split('/');
   if (bId === 'einladung') return einladungSeite(sId);
+  if (bId === 'anmeldung') return anmeldungsformular(sId);
+  document.body.classList.remove('ohne-nav');
   const ctx = kontext(param ? decodeURIComponent(param) : null);
   let b = bereich(bId);
   if (!b || !sichtbar(b, ctx.rolle)) b = bereich('uebersicht');
@@ -218,6 +221,13 @@ async function passwortNeuSeite() {
   location.hash = '#/uebersicht';
 }
 
+// ---------- Mitgliedsantrag über Link (auch ohne Konto) ----------
+function anmeldungsformular(token) {
+  document.body.classList.add('ohne-nav');
+  window.scrollTo(0, 0);
+  anmeldung.formularSeite(inhalt(), token, { zurueck: z.teamId ? '#/spieler/neuanmeldung' : null });
+}
+
 // ---------- Start ----------
 async function starten() {
   const linkTyp = daten.sitzungAusLink();
@@ -231,6 +241,7 @@ async function starten() {
   }
   if (!s.angemeldet) {
     const [b, c] = location.hash.replace(/^#\/?/, '').split('/');
+    if (b === 'anmeldung') return anmeldungsformular(c);
     if (b === 'einladung') return einladungSeite(c);
     return anmeldeSeite();
   }
@@ -239,6 +250,7 @@ async function starten() {
   if (daten.online && offen) return einloesen(offen);
   if (location.hash.startsWith('#/einladung/')) return einladungSeite(location.hash.split('/')[2]);
   const teams = meineTeams();
+  if (!teams.length && location.hash.startsWith('#/anmeldung/')) return anmeldungsformular(location.hash.split('/')[2]);
   if (!teams.length) return ohneRolleSeite();
   document.body.classList.remove('ohne-nav');
   const gemerkt = merke('team');
@@ -251,5 +263,9 @@ async function starten() {
 
 $('#team-wahl').addEventListener('change', (e) => teamWechseln(e.target.value));
 $('#rollen-wahl').addEventListener('change', (e) => { z.demoRolle = merke('rolle', e.target.value) || e.target.value; zeichneKopf(); zeigeSeite(); });
-window.addEventListener('hashchange', () => { if (z.teamId) zeigeSeite(); else if (location.hash.startsWith('#/einladung/')) einladungSeite(location.hash.split('/')[2]); });
+window.addEventListener('hashchange', () => {
+  if (z.teamId) zeigeSeite();
+  else if (location.hash.startsWith('#/einladung/')) einladungSeite(location.hash.split('/')[2]);
+  else if (location.hash.startsWith('#/anmeldung/')) anmeldungsformular(location.hash.split('/')[2]);
+});
 starten();

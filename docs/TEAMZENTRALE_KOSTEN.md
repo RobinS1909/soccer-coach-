@@ -65,6 +65,11 @@ Es gibt zwei kostenlose Wege:
   Dessen SMTP-Daten tragt ihr in Supabase unter *Authentication → Emails → SMTP Settings* ein.
 - **Brevo (Gratis-Tarif):** bis zu 300 Mails am Tag. Das reicht auch zum Saisonstart.
 
+## Mail-Versand bei Neuanmeldungen: 0 €
+
+Die Supabase Edge Function ist in beiden Tarifen enthalten: 500.000 Aufrufe im Monat im Gratis-Tarif, 2 Mio. im Pro-Tarif.
+Der Verein braucht ein paar hundert im Jahr. Verschickt wird über dasselbe Vereinspostfach wie oben.
+
 ## Hosting und Domain: 0 €
 
 - **GitHub Pages:** wie bisher, unter `training.svsoltau.de/verein/`.

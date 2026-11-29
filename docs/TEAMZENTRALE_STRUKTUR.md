@@ -65,6 +65,8 @@ Navigation, Reiter und Rollen-Filter werden daraus erzeugt.
 | Verein | Mannschaften (30), Trainerteam & Einladungen, Benutzer & Rollen, Einstellungen/Sicherung | Leitung, Trainer |
 | Profil | Konto, Passfoto & Spielerlaubnis fürs eigene Kind, Abwesenheiten, Unterlagen | alle |
 
+**Neuanmeldung (Spieler → Neuanmeldung):** Der Trainer bestätigt am Handy mit seinem Zugang, dass ein Platz frei ist. Name und Zeitpunkt werden gespeichert. Danach füllt er das Mitgliedsformular selbst aus oder schickt den Eltern einen Link; die Eltern brauchen kein Konto. Das Formular enthält Mitglied, Erziehungsberechtigte, Vereinswechsel, Erklärungen, Unterschrift per Finger sowie Passfoto und Geburtsurkunde. Foto und Urkunde lassen sich auch später über denselben Link nachreichen. Die App schickt den Antrag mit Anhängen an info@svsoltau.de, eine Nachreichung als eigene Mail. Zum Schluss übernimmt der Trainer das Kind mit einem Knopf in den Kader, mit Kontakt, Passfoto und offenem Haken „Geschäftsstelle“.
+
 **Zu- und Absagen (wie SpielerPlus):** Eltern/Spieler sagen in der Übersicht, beim Training und beim Spiel für ihr Kind zu, ab (mit Grund) oder „unsicher“. Das Trainerteam sieht den Stand (✓ / ? / ✕ / keine Antwort), kann per WhatsApp an Offene erinnern, und Absagen zählen automatisch als „Fehlt“. Je Mannschaft gibt es eine Rückmeldefrist (Stunden vor Beginn). Absagegründe sehen nur Trainerteam und die eigene Familie.
 
 ### Dateien

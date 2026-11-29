@@ -460,3 +460,47 @@ button.kasten { cursor: pointer; font: inherit; font-weight: 800; }
 .haken-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .haken-inline input { width: 18px; height: 18px; accent-color: var(--text); }
 @media (max-width: 480px) { .erlaubnis-raster { grid-template-columns: 84px 1fr; gap: 12px; } .passfoto-rahmen { width: 84px; } }
+
+/* ---------- Neuanmeldung ---------- */
+.held-karte { border: 2px solid var(--text); }
+.held-karte .knopf { margin-top: 10px; }
+.schritte { list-style: none; padding: 0; margin: 4px 0 6px; display: grid; gap: 8px; }
+.schritte li { display: flex; gap: 10px; align-items: flex-start; }
+.schritte li > div { display: flex; flex-direction: column; min-width: 0; }
+.schritte small { color: var(--grau); }
+.schritte li:not(.fertig) strong { color: var(--grau); }
+.schritte .kasten { width: 24px; height: 24px; font-size: .85rem; }
+.schritte li.fertig .kasten { background: var(--text); color: var(--grund); }
+.antrag { max-width: 720px; margin: 0 auto; }
+.anmeldung-kopf { display: flex; align-items: center; gap: 14px; margin: 4px 0 18px; }
+.anmeldung-kopf img { border-radius: 50%; background: #fff; }
+.anmeldung-kopf div { display: flex; flex-direction: column; line-height: 1.15; }
+.anmeldung-kopf strong { font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--grau); }
+.anmeldung-kopf span { font-size: 1.6rem; font-weight: 800; }
+.bestaetigt { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--text); }
+.bestaetigt > div { display: flex; flex-direction: column; min-width: 0; }
+.bestaetigt small { color: var(--grau); }
+.bestaetigt .kasten { background: var(--text); color: var(--grund); }
+.bestaetigt.gross h2 { margin-bottom: 6px; }
+.antrag-form h2 { margin-bottom: 12px; }
+.antrag-form .felder { display: grid; gap: 12px; }
+.antrag-form .haken-feld { margin: 0 0 12px; align-items: flex-start; line-height: 1.4; }
+.antrag-form .haken-feld input { margin-top: 2px; flex: none; }
+.plz-ort { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+.dokument { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.dokument:last-of-type { border-bottom: 0; }
+.dok-vorschau { width: 96px; aspect-ratio: 4 / 5; border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--flaeche-2); text-align: center; font-size: .72rem; color: var(--grau); }
+.dok-vorschau img { width: 100%; height: 100%; object-fit: cover; }
+.dok-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.dok-text small { color: var(--grau); }
+.dok-text .aktionen { margin-top: 4px; align-items: center; }
+.klein-feld { font-size: .82rem; color: var(--grau); display: flex; flex-direction: column; gap: 2px; max-width: 200px; }
+.unterschrift-feld { position: relative; margin-bottom: 12px; }
+.unterschrift-feld canvas { width: 100%; max-width: 100%; aspect-ratio: 3 / 1; border: 2px dashed var(--text); border-radius: 10px; background: #fff; touch-action: none; display: block; }
+.unterschrift-feld button { position: absolute; top: 6px; right: 6px; }
+.gross-knopf { width: 100%; min-height: 54px; font-size: 1.05rem; }
+.mitte { text-align: center; }
+.dialog.breit { max-width: 760px; }
+.mail-vorschau { border: 1px solid var(--linie); border-radius: 10px; padding: 14px; background: #fff; color: #000; max-height: 55vh; overflow: auto; margin-top: 10px; }
+.mail-vorschau table { width: 100%; }
+@media (min-width: 640px) { .antrag-form .felder.zwei { grid-template-columns: 1fr 1fr; } .antrag-form .felder.zwei > label:has(textarea) { grid-column: 1 / -1; } }

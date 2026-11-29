@@ -27,6 +27,26 @@ Eltern und Trainern reicht das nicht.
    - Bei **Site URL** trägst du `https://training.svsoltau.de/verein/` ein.
    - Bei **Redirect URLs** fügst du `https://training.svsoltau.de/verein/**` hinzu.
 
+## 2b. Mail an die Geschäftsstelle für Neuanmeldungen (Edge Function)
+
+Neuanmeldungen gehen per Mail an **info@svsoltau.de**. Das erledigt die Funktion
+`supabase/functions/anmeldung-mail`. Sie wird einmalig vom PC aus eingerichtet,
+mit der Supabase-Kommandozeile (`npx supabase`):
+
+```
+npx supabase login
+npx supabase link --project-ref <Projekt-ID aus Project Settings>
+npx supabase secrets set SMTP_HOST=smtp.ionos.de SMTP_PORT=465 SMTP_USER=noreply@svsoltau.de SMTP_PASS=<Passwort> \
+  MAIL_FROM="SV Soltau Teamzentrale <noreply@svsoltau.de>" MAIL_TO=info@svsoltau.de
+npx supabase functions deploy anmeldung-mail --no-verify-jwt
+```
+
+- **Port 465 (SSL) verwenden:** Supabase sperrt in diesen Funktionen die Ports 25 und 587.
+- **Ohne Anmeldung aufrufbar:** `--no-verify-jwt` ist nötig, weil Eltern das Formular ohne Konto ausfüllen.
+  Die Funktion verschickt nur Anmeldungen, zu denen der geheime Link passt.
+  Die Empfängeradresse ist fest eingestellt, und pro Anmeldung geht höchstens eine Mail pro Minute raus.
+- **Wenn die Mail scheitert:** Der Fehler steht beim Trainer unter Spieler → Neuanmeldung, dort gibt es „Mail jetzt senden“.
+
 ## 3. Teamzentrale einschalten
 
 In `verein/config.js` änderst du `ONLINE = false` in `ONLINE = true`. Das geht auch direkt auf GitHub am Handy.
@@ -66,6 +86,9 @@ Diese Regeln setzt die Datenbank durch. Selbst mit einer veränderten App kommt 
 ## Datenschutz
 
 - Kontaktdaten liegen in einer eigenen Tabelle, die nur das Trainerteam lesen kann.
+- **Neuanmeldungen** (Mitgliedsantrag, Unterschrift, Passfoto, Geburtsurkunde) sieht nur das Trainerteam der Mannschaft.
+  Eltern kommen nur über ihren geheimen Link an das eigene Formular. Der Link gilt 90 Tage.
+  Kontodaten (IBAN) werden bewusst nicht digital erfasst; das SEPA-Mandat geht auf Papier an die Geschäftsstelle.
 - Passfotos sehen nur das Trainerteam und die eigene Familie. Sie werden verkleinert gespeichert (ca. 30 KB).
 - Absagegründe (z. B. „krank“) sehen nur das Trainerteam und die eigene Familie. Die Mannschaft sieht nur, wer kommt.
 - Die Datenbank steht in der EU (Supabase, Region Frankfurt).

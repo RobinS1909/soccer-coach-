@@ -5,11 +5,12 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js';
 import { ONLINE } from '../config.js';
 import { demoDaten } from './demo-daten.js';
 import { saisonStart } from './zeit.js';
+import { anmeldungMail } from '../../supabase/functions/_shared/mailvorlage.js';
 
 export const online = Boolean(ONLINE && SUPABASE_URL && SUPABASE_ANON_KEY);
 const BASIS = String(SUPABASE_URL || '').replace(/\/$/, '');
 const SITZUNG = 'tz-sitzung';
-const DEMO = 'tz-demo-v3';
+const DEMO = 'tz-demo-v4';
 
 export const TABELLEN = ['tz_spieler', 'tz_kontakt', 'tz_termin', 'tz_teilnahme', 'tz_abwesenheit', 'tz_uebung',
   'tz_bewertung', 'tz_gespraech', 'tz_kasse', 'tz_dienst', 'tz_scout', 'tz_mitglied', 'tz_einladung',
@@ -158,6 +159,82 @@ export function demoZuruecksetzen() { speicher.schreiben(DEMO, null); }
 export function sicherung() {
   return JSON.stringify({ erstellt: new Date().toISOString(), daten: cache }, null, 1);
 }
+
+// ---------- Neuanmeldung (Mitgliedsantrag) ----------
+const ANMELDUNG_LISTE = 'id,mannschaft_id,token,status,vorname,nachname,platz_bestaetigt_von,platz_bestaetigt_am,daten,foto_datum,foto_nachreichen,urkunde_nachreichen,hat_foto,hat_urkunde,erstellt_am,eingereicht_am,gesendet_am,mail_fehler,spieler_id';
+const demoAnmeldung = (token) => liste('tz_anmeldung').find((a) => a.token === token && Date.now() - new Date(a.erstellt_am) < 90 * 864e5);
+
+export async function anmeldungenLaden(teamId) {
+  if (online) cache.tz_anmeldung = await anfrage(`/rest/v1/tz_anmeldung?mannschaft_id=eq.${teamId}&select=${ANMELDUNG_LISTE}&order=erstellt_am.desc`);
+  return liste('tz_anmeldung', { mannschaft_id: teamId }).sort((a, b) => String(b.erstellt_am).localeCompare(String(a.erstellt_am)));
+}
+
+// komplette Anmeldung inkl. Foto/Urkunde (nur Trainerteam)
+export async function anmeldungVoll(id) {
+  if (!online) return eins('tz_anmeldung', { id });
+  const [a] = await anfrage(`/rest/v1/tz_anmeldung?id=eq.${id}&select=*`);
+  return a || null;
+}
+
+// Trainer bestätigt "Platz frei" → neue Anmeldung mit geheimem Link
+export async function anmeldungAnlegen(teamId, vorname, nachname, trainer) {
+  const z = { mannschaft_id: teamId, vorname, nachname, platz_bestaetigt_von: trainer, status: 'offen' };
+  if (online) {
+    const [a] = await anfrage(`/rest/v1/tz_anmeldung?select=${ANMELDUNG_LISTE}`, { method: 'POST', body: [z], headers: { Prefer: 'return=representation' } });
+    inCache('tz_anmeldung', a);
+    return a;
+  }
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  return speichere('tz_anmeldung', { ...z, token: [...b].map((x) => x.toString(16).padStart(2, '0')).join(''), platz_bestaetigt_am: new Date().toISOString(), daten: {}, erstellt_am: new Date().toISOString(), hat_foto: false, hat_urkunde: false, foto_nachreichen: false, urkunde_nachreichen: false });
+}
+
+// Formular über den geheimen Link – funktioniert auch ohne Konto
+export async function anmeldungFormular(token) {
+  if (online) return anfrage('/rest/v1/rpc/tz_anmeldung_formular', { method: 'POST', body: { p_token: token }, ohneToken: !sitzung() });
+  const a = demoAnmeldung(token);
+  if (!a || !['offen', 'eingereicht', 'gesendet'].includes(a.status)) throw new DatenFehler('Link ungültig oder abgelaufen');
+  const m = eins('tz_mannschaft', { id: a.mannschaft_id });
+  return { mannschaft: m?.name || '', status: a.status, vorname: a.vorname, nachname: a.nachname, trainer: a.platz_bestaetigt_von, bestaetigt_am: a.platz_bestaetigt_am, foto_fehlt: !a.foto, urkunde_fehlt: !a.urkunde, eingereicht_am: a.eingereicht_am };
+}
+
+export async function anmeldungAbsenden(token, { daten, unterschrift, foto = null, foto_datum = null, urkunde = null }) {
+  if (online) return anfrage('/rest/v1/rpc/tz_anmeldung_absenden', { method: 'POST', body: { p_token: token, p_daten: daten, p_unterschrift: unterschrift, p_foto: foto, p_foto_datum: foto_datum, p_urkunde: urkunde }, ohneToken: !sitzung() });
+  const a = demoAnmeldung(token);
+  if (!a || a.status !== 'offen') throw new DatenFehler('Link ungültig oder Formular schon abgeschickt');
+  await speichere('tz_anmeldung', { ...a, daten, vorname: daten.vorname, nachname: daten.nachname, unterschrift, foto, foto_datum: foto ? foto_datum : null, foto_nachreichen: !foto, urkunde, urkunde_nachreichen: !urkunde, hat_foto: Boolean(foto), hat_urkunde: Boolean(urkunde), status: 'eingereicht', eingereicht_am: new Date().toISOString() });
+  return true;
+}
+
+export async function anmeldungNachreichen(token, { foto = null, foto_datum = null, urkunde = null }) {
+  if (online) return anfrage('/rest/v1/rpc/tz_anmeldung_nachreichen', { method: 'POST', body: { p_token: token, p_foto: foto, p_foto_datum: foto_datum, p_urkunde: urkunde }, ohneToken: !sitzung() });
+  const a = demoAnmeldung(token);
+  if (!a || !['eingereicht', 'gesendet', 'uebernommen'].includes(a.status)) throw new DatenFehler('Link ungültig oder abgelaufen');
+  await speichere('tz_anmeldung', { ...a, ...(foto ? { foto, foto_datum, foto_nachreichen: false, hat_foto: true } : {}), ...(urkunde ? { urkunde, urkunde_nachreichen: false, hat_urkunde: true } : {}) });
+  return true;
+}
+
+// Mail an die Geschäftsstelle. Demo: es wird nichts verschickt, sondern die Mail als Vorschau zurückgegeben.
+export async function anmeldungMailSenden(token, art = 'antrag') {
+  if (online) {
+    return anfrage('/functions/v1/anmeldung-mail', { method: 'POST', body: { token, art }, ohneToken: true });
+  }
+  const a = liste('tz_anmeldung').find((x) => x.token === token);
+  const m = eins('tz_mannschaft', { id: a.mannschaft_id });
+  await speichere('tz_anmeldung', { ...a, gesendet_am: new Date().toISOString(), mail_fehler: null, status: a.status === 'eingereicht' ? 'gesendet' : a.status });
+  return { gesendet: false, vorschau: anmeldungMail({ a, mannschaft: m?.name || '', art }), an: 'info@svsoltau.de', anhaenge: [a.foto && 'Passfoto', a.urkunde && 'Geburtsurkunde', art === 'antrag' && a.unterschrift && 'Unterschrift'].filter(Boolean) };
+}
+
+// Felder einer Anmeldung ändern (Status, Kader-Übernahme). PATCH statt Upsert, weil hat_foto/hat_urkunde berechnet werden.
+export async function anmeldungAendern(id, felder) {
+  if (online) {
+    const [a] = await anfrage(`/rest/v1/tz_anmeldung?id=eq.${id}&select=${ANMELDUNG_LISTE}`, { method: 'PATCH', body: felder, headers: { Prefer: 'return=representation' } });
+    if (a) inCache('tz_anmeldung', a);
+    return a;
+  }
+  return speichere('tz_anmeldung', { ...eins('tz_anmeldung', { id }), ...felder });
+}
+
+export const anmeldeLink = (token) => `${location.origin}${location.pathname}#/anmeldung/${token}`;
 
 // ---------- Einladungen ----------
 const ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';

@@ -37,7 +37,7 @@ export function demoDaten() {
   const d = {
     tz_mannschaft: [], tz_platz: [], tz_spieler: [], tz_kontakt: [], tz_termin: [], tz_teilnahme: [], tz_abwesenheit: [],
     tz_uebung: [], tz_bewertung: [], tz_gespraech: [], tz_kasse: [], tz_dienst: [], tz_scout: [], tz_mitglied: [], tz_einladung: [],
-    tz_spielerlaubnis: [], tz_passfoto: [], tz_rueckmeldung: [],
+    tz_spielerlaubnis: [], tz_passfoto: [], tz_rueckmeldung: [], tz_anmeldung: [],
   };
   const plaetze = ['Hauptplatz Rasen', 'Kunstrasen', 'Nebenplatz', 'Halle Schulzentrum'];
   plaetze.forEach((name) => d.tz_platz.push({ id: id(), name }));
@@ -125,6 +125,23 @@ export function demoDaten() {
       }
     });
     d.tz_scout.push({ id: id(), mannschaft_id: m.id, art: 'spieler', name: `${wahl(maedchen ? MAEDCHEN : JUNGS)} ${wahl(NACHNAMEN)}`, verein: wahl(GEGNER), jahrgang, position: 'ZM', status: 'beobachtet', tags: ['schnell', 'linker Fuß'], bericht: 'Gute Ballannahme, spielt mutig nach vorne.', datum: plusTage(heute, -12) });
+  });
+  // Zwei Beispiel-Neuanmeldungen in der U10-1: eine abgeschickt (Geburtsurkunde fehlt noch), eine wartet auf die Eltern
+  const u10 = d.tz_mannschaft.find((m) => m.name === 'U10-1');
+  const trainer = d.tz_mitglied.find((x) => x.mannschaft_id === u10.id && x.rolle === 'chef')?.name || 'Trainer';
+  const tok = () => [...Array(32)].map(() => Math.floor(r() * 16).toString(16)).join('');
+  const vor = (tage) => new Date(Date.now() - tage * 864e5).toISOString();
+  d.tz_anmeldung.push({
+    id: id(), mannschaft_id: u10.id, token: tok(), status: 'gesendet', vorname: 'Hannes', nachname: 'Wiechern', platz_bestaetigt_von: trainer, platz_bestaetigt_am: vor(6),
+    daten: { vorname: 'Hannes', nachname: 'Wiechern', geburtsdatum: '2017-03-14', geburtsort: 'Soltau', geschlecht: 'männlich', nationalitaet: 'deutsch', strasse: 'Marktstraße 1', plz: '29614', ort: 'Soltau',
+      eltern1_name: 'Katrin Wiechern', eltern1_telefon: '0171 0000000', eltern1_email: 'beispiel@example.org', eintritt: plusTage(heute, -5), vorverein: '', satzung: true, datenschutz: true, fotos: true, sepa: 'wird auf Papier nachgereicht', unterschrift_ort: 'Soltau', unterschrift_datum: plusTage(heute, -5) },
+    unterschrift: null, foto: platzhalterFoto('H'), foto_datum: plusTage(heute, -10), foto_nachreichen: false, urkunde: null, urkunde_nachreichen: true, hat_foto: true, hat_urkunde: false,
+    erstellt_am: vor(6), eingereicht_am: vor(5), gesendet_am: vor(5), mail_fehler: null, spieler_id: null,
+  });
+  d.tz_anmeldung.push({
+    id: id(), mannschaft_id: u10.id, token: tok(), status: 'offen', vorname: 'Ole', nachname: 'Behrens', platz_bestaetigt_von: trainer, platz_bestaetigt_am: vor(1),
+    daten: {}, unterschrift: null, foto: null, foto_datum: null, foto_nachreichen: false, urkunde: null, urkunde_nachreichen: false, hat_foto: false, hat_urkunde: false,
+    erstellt_am: vor(1), eingereicht_am: null, gesendet_am: null, mail_fehler: null, spieler_id: null,
   });
   return d;
 }

@@ -47,6 +47,7 @@ export const BEREICHE = [
     seiten: [
       { id: 'kader', titel: 'Kader' },
       { id: 'spielerlaubnis', titel: 'Spielerlaubnis' },
+      { id: 'neuanmeldung', titel: 'Neuanmeldung' },
       { id: 'bewertung', titel: 'Bewertungen' },
       { id: 'gespraeche', titel: 'Gespräche' },
     ],

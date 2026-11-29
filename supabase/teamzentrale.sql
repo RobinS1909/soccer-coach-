@@ -217,6 +217,35 @@ create table if not exists public.tz_rueckmeldung (
 );
 create index if not exists tz_rueckmeldung_team on public.tz_rueckmeldung (mannschaft_id);
 
+-- ---------- Neuanmeldung (Mitgliedsantrag) ----------
+-- Ablauf: Trainer bestätigt "Platz frei" → Formular (vom Trainer oder per Link von den Eltern) →
+-- Mail an die Geschäftsstelle (Edge Function anmeldung-mail) → Foto/Geburtsurkunde ggf. nachreichen → in den Kader übernehmen.
+create table if not exists public.tz_anmeldung (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  status text not null default 'offen' check (status in ('offen', 'eingereicht', 'gesendet', 'uebernommen', 'abgelehnt')),
+  vorname text not null default '',
+  nachname text not null default '',
+  platz_bestaetigt_von text not null,
+  platz_bestaetigt_am timestamptz not null default now(),
+  daten jsonb not null default '{}',
+  unterschrift text check (unterschrift is null or (unterschrift like 'data:image/png;base64,%' and char_length(unterschrift) < 200000)),
+  foto text check (foto is null or (foto like 'data:image/%' and char_length(foto) < 400000)),
+  foto_datum date,
+  foto_nachreichen boolean not null default false,
+  urkunde text check (urkunde is null or ((urkunde like 'data:image/%' or urkunde like 'data:application/pdf%') and char_length(urkunde) < 4500000)),
+  urkunde_nachreichen boolean not null default false,
+  hat_foto boolean generated always as (foto is not null) stored,
+  hat_urkunde boolean generated always as (urkunde is not null) stored,
+  erstellt_am timestamptz not null default now(),
+  eingereicht_am timestamptz,
+  gesendet_am timestamptz,
+  mail_fehler text,
+  spieler_id uuid references public.tz_spieler (id) on delete set null
+);
+create index if not exists tz_anmeldung_team on public.tz_anmeldung (mannschaft_id);
+
 -- ---------- Rechte-Funktionen ----------
 create or replace function public.tz_vereinsweit() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -255,7 +284,7 @@ declare t text;
 begin
   foreach t in array array['tz_mannschaft','tz_mitglied','tz_spieler','tz_kontakt','tz_termin','tz_teilnahme','tz_abwesenheit',
                            'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung',
-                           'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung'] loop
+                           'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung','tz_anmeldung'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -334,6 +363,9 @@ do $$ begin
   -- Wer kommt, sieht die ganze Mannschaft über die Funktion tz_wer_kommt (ohne Gründe).
   perform public.tz_policy('tz_rueckmeldung', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or public.tz_mein_spieler(spieler_id)');
   perform public.tz_policy('tz_rueckmeldung', 'aendern', 'all', 'public.tz_trainer(mannschaft_id) or (public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
+
+  -- Neuanmeldungen: nur das Trainerteam der Mannschaft (Eltern füllen über den geheimen Link aus, siehe Funktionen unten)
+  perform public.tz_policy('tz_anmeldung', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
 end $$;
 
 -- ---------- Wer kommt? (Zu-/Absagen der Mannschaft ohne Gründe) ----------
@@ -371,6 +403,61 @@ grant execute on function public.tz_einladung_annehmen(text, text) to authentica
 grant execute on function public.tz_vereinsweit(), public.tz_trainer(uuid), public.tz_kassenwart(uuid),
   public.tz_mitglied_in(uuid), public.tz_mein_spieler(uuid) to authenticated;
 revoke execute on function public.tz_policy(text, text, text, text, text) from public, anon, authenticated;
+
+
+-- ---------- Neuanmeldung: Formular über geheimen Link (ohne Konto) ----------
+create or replace function public.tz_anmeldung_formular(p_token text) returns json
+language plpgsql security definer set search_path = public as $$
+declare a public.tz_anmeldung; m public.tz_mannschaft;
+begin
+  select * into a from public.tz_anmeldung where token = p_token and status in ('offen', 'eingereicht', 'gesendet')
+    and erstellt_am > now() - interval '90 days';
+  if a.id is null then perform pg_sleep(1); raise exception 'Link ungültig oder abgelaufen' using errcode = 'P0001'; end if;
+  select * into m from public.tz_mannschaft where id = a.mannschaft_id;
+  return json_build_object('mannschaft', m.name, 'status', a.status, 'vorname', a.vorname, 'nachname', a.nachname,
+    'trainer', a.platz_bestaetigt_von, 'bestaetigt_am', a.platz_bestaetigt_am,
+    'foto_fehlt', not a.hat_foto, 'urkunde_fehlt', not a.hat_urkunde, 'eingereicht_am', a.eingereicht_am);
+end $$;
+
+create or replace function public.tz_anmeldung_absenden(p_token text, p_daten jsonb, p_unterschrift text,
+  p_foto text, p_foto_datum date, p_urkunde text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare a public.tz_anmeldung;
+begin
+  select * into a from public.tz_anmeldung where token = p_token and status = 'offen' and erstellt_am > now() - interval '90 days' for update;
+  if a.id is null then perform pg_sleep(1); raise exception 'Link ungültig oder Formular schon abgeschickt' using errcode = 'P0001'; end if;
+  if coalesce(p_daten->>'vorname', '') = '' or coalesce(p_daten->>'nachname', '') = '' or coalesce(p_daten->>'geburtsdatum', '') = ''
+     or p_unterschrift is null then
+    raise exception 'Pflichtangaben fehlen' using errcode = 'P0001';
+  end if;
+  update public.tz_anmeldung set daten = p_daten, vorname = p_daten->>'vorname', nachname = p_daten->>'nachname',
+    unterschrift = p_unterschrift, foto = p_foto, foto_datum = case when p_foto is null then null else p_foto_datum end,
+    foto_nachreichen = p_foto is null, urkunde = p_urkunde, urkunde_nachreichen = p_urkunde is null,
+    status = 'eingereicht', eingereicht_am = now()
+  where id = a.id;
+  return true;
+end $$;
+
+create or replace function public.tz_anmeldung_nachreichen(p_token text, p_foto text, p_foto_datum date, p_urkunde text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare a public.tz_anmeldung;
+begin
+  select * into a from public.tz_anmeldung where token = p_token and status in ('eingereicht', 'gesendet', 'uebernommen')
+    and erstellt_am > now() - interval '90 days' for update;
+  if a.id is null then perform pg_sleep(1); raise exception 'Link ungültig oder abgelaufen' using errcode = 'P0001'; end if;
+  if p_foto is null and p_urkunde is null then raise exception 'Bitte Foto oder Geburtsurkunde auswählen' using errcode = 'P0001'; end if;
+  update public.tz_anmeldung set
+    foto = coalesce(p_foto, foto), foto_datum = case when p_foto is null then foto_datum else p_foto_datum end,
+    foto_nachreichen = case when p_foto is null then foto_nachreichen else false end,
+    urkunde = coalesce(p_urkunde, urkunde), urkunde_nachreichen = case when p_urkunde is null then urkunde_nachreichen else false end
+  where id = a.id;
+  return true;
+end $$;
+
+revoke execute on function public.tz_anmeldung_formular(text), public.tz_anmeldung_absenden(text, jsonb, text, text, date, text),
+  public.tz_anmeldung_nachreichen(text, text, date, text) from public;
+grant execute on function public.tz_anmeldung_formular(text), public.tz_anmeldung_absenden(text, jsonb, text, text, date, text),
+  public.tz_anmeldung_nachreichen(text, text, date, text) to anon, authenticated;
 
 -- ---------- Mannschaften des SV Soltau (Vorschlag, jederzeit änderbar) ----------
 insert into public.tz_mannschaft (name, altersklasse, spielform, sortierung)
