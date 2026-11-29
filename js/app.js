@@ -122,7 +122,8 @@ async function zeigeWoche() {
     ${woche.offline ? `<div class="hinweis">📴 Offline – deine Häkchen werden gesendet, sobald du wieder Internet hast.</div>` : ''}
     <section class="karte held">
       <p class="klein">${esc(wochenText(wocheVon()))}</p>
-      <h1>${woche.name ? `Hallo ${esc(woche.name)}!` : 'Deine Trainings-Woche'}</h1>
+      <div class="held-kopf"><h1>${woche.name ? `Hallo ${esc(woche.name)}!` : 'Deine Trainings-Woche'}</h1>
+        ${online && kind.kindCode() ? `<button class="kind-wechsel" id="kind-wechsel" aria-label="Kind wechseln oder hinzufügen">👥 ${kind.kinderAufGeraet().length > 1 ? 'Kind wechseln' : 'Weiteres Kind'}</button>` : ''}</div>
       <div class="balken" role="progressbar" aria-valuemin="0" aria-valuemax="${r.soll}" aria-valuenow="${r.ist}"><span style="width:${prozent}%"></span></div>
       <p class="zahl"><strong>${r.ist}</strong> von ${r.soll} Einheiten geschafft</p>
       <p>${spruch}</p>
@@ -138,6 +139,7 @@ async function zeigeWoche() {
     ${!online ? `<p class="klein mitte">Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>` : ''}
   `;
   zeigeTeam(woche.basis);
+  $('#kind-wechsel')?.addEventListener('click', zeigeKindWechsel);
 }
 
 // Team-Balken: wie viel hat die ganze U10 diese Woche geschafft? (ohne Namen)
@@ -168,21 +170,68 @@ function uebungsKarte(u, fertig) {
 }
 
 // ---------------- Code-Eingabe (Kinder) ----------------
-function zeigeCodeEingabe(meldung = '') {
+// Mehrere Kinder auf einem Gerät (z. B. Geschwister am Familien-Tablet)
+function zeigeKindWechsel() {
+  const liste = kind.kinderAufGeraet();
+  const aktiv = kind.kindCode();
+  const div = document.createElement('div');
+  div.className = 'feier';
+  div.innerHTML = `<div class="feier-box kind-auswahl" role="dialog" aria-modal="true" aria-label="Kind wechseln">
+      <h2>Wer trainiert?</h2>
+      <div class="liste">${liste.map((k) => `
+        <div class="kind-option ${k.code === aktiv ? 'aktiv' : ''}">
+          <button class="kind-name" data-wechsel="${esc(k.code)}">${k.code === aktiv ? '✓ ' : ''}${esc(k.name)}</button>
+          <button class="link rot" data-entfernen="${esc(k.code)}" data-name="${esc(k.name)}" aria-label="${esc(k.name)} von diesem Gerät entfernen">Entfernen</button>
+        </div>`).join('')}</div>
+      <button class="knopf" id="kind-neu">➕ Weiteres Kind hinzufügen</button>
+      <button class="knopf zweit" id="kind-zu">Schließen</button>
+    </div>`;
+  document.body.appendChild(div);
+  const zu = () => div.remove();
+  $('#kind-zu', div).addEventListener('click', zu);
+  div.querySelectorAll('[data-wechsel]').forEach((b) => b.addEventListener('click', () => {
+    kind.wechseln(b.dataset.wechsel);
+    woche = null;
+    zu();
+    zeigeWoche();
+  }));
+  div.querySelectorAll('[data-entfernen]').forEach((b) => b.addEventListener('click', async () => {
+    zu();
+    if (!(await nachfrage(`${b.dataset.name} von diesem Gerät entfernen? Der Fortschritt bleibt gespeichert – zum Zurückholen braucht man wieder den Code.`, 'Entfernen', true))) return zeigeKindWechsel();
+    kind.abmelden(b.dataset.entfernen);
+    woche = null;
+    zeigeWoche();
+  }));
+  $('#kind-neu', div).addEventListener('click', () => {
+    zu();
+    zeigeCodeEingabe('', true);
+  });
+}
+
+function zeigeCodeEingabe(meldung = '', weiteres = false) {
   setzeNav('woche');
+  const gespeichert = kind.kinderAufGeraet();
   app.innerHTML = `
+    ${weiteres && kind.kindCode() ? '<button class="zurueck" id="abbrechen">‹ Abbrechen</button>' : ''}
     <section class="karte held mitte">
       <img class="willkommen-logo" src="icons/logo.png" alt="Maskottchen des SV Soltau" width="180" height="180">
-      <h1>Willkommen!</h1>
-      <p>Gib deinen Code ein. Den bekommst du von deinem Trainer.</p>
+      <h1>${weiteres ? 'Weiteres Kind' : 'Willkommen!'}</h1>
+      <p>${weiteres ? 'Gib den Code des anderen Kindes ein. Danach könnt ihr jederzeit wechseln.' : 'Gib deinen Code ein. Den bekommst du von deinem Trainer.'}</p>
       <form id="code-form">
         <input id="code" class="code-eingabe" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="z. B. K7M2QX" aria-label="Zugangscode" required>
         <p class="fehler" id="fehler">${esc(meldung)}</p>
         <button class="knopf" type="submit">Los geht’s!</button>
       </form>
     </section>
+    ${gespeichert.length && !weiteres ? `<div class="hinweis"><strong>Schon auf diesem Gerät:</strong><div class="demo-codes">${gespeichert.map((k) => `<button class="chip" data-wechsel="${esc(k.code)}">${esc(k.name)}</button>`).join('')}</div></div>` : ''}
     ${demo ? `<div class="hinweis gelb"><strong>Demo zum Ausprobieren:</strong> Tippe auf einen Beispiel-Code.<div class="demo-codes">${DEMO_CODES.map((c) => `<button class="chip" data-demo-code="${c}">${c}</button>`).join('')}</div></div>` : ''}
     <a class="knopf zweit" href="#/alle">Erst mal Übungen ansehen</a>`;
+  $('#abbrechen')?.addEventListener('click', () => zeigeWoche());
+  document.querySelectorAll('[data-wechsel]').forEach((b) => b.addEventListener('click', () => {
+    kind.wechseln(b.dataset.wechsel);
+    woche = null;
+    zeigeWoche();
+  }));
   document.querySelectorAll('[data-demo-code]').forEach((b) => b.addEventListener('click', () => {
     $('#code').value = b.dataset.demoCode;
     $('#code-form').requestSubmit();
@@ -479,12 +528,12 @@ function zeigeInfo() {
         <li>Kein Tracking, keine Werbung, keine Analyse-Tools.</li>
         <li>Server in der EU. Kinder sehen nur ihre eigenen Daten.</li>
       </ul>
-      ${online && kind.kindCode() ? `<button class="knopf zweit" id="abmelden">Abmelden (Code vergessen auf diesem Gerät)</button>` : ''}
+      ${online && kind.kindCode() ? `<button class="knopf zweit" id="abmelden">${esc(kind.kinderAufGeraet().find((k) => k.code === kind.kindCode())?.name || 'Kind')} von diesem Gerät abmelden</button>` : ''}
       ${!online ? `<button class="knopf zweit" id="loeschen">Meinen Fortschritt auf diesem Gerät löschen</button>` : ''}
       ${demo ? `<h2>Demo-Modus</h2><p class="klein">Alle Namen und Daten sind Beispiele und bleiben nur auf diesem Gerät.</p><button class="knopf zweit" id="demo-reset">Demo auf Anfang zurücksetzen</button>` : ''}
     </section>`;
   $('#abmelden')?.addEventListener('click', async () => {
-    if (!(await nachfrage('Wirklich abmelden? Du brauchst danach wieder deinen Code.', 'Abmelden'))) return;
+    if (!(await nachfrage('Wirklich abmelden? Zum Zurückholen brauchst du wieder deinen Code.', 'Abmelden'))) return;
     kind.abmelden();
     woche = null;
     location.hash = '#/';
@@ -492,7 +541,7 @@ function zeigeInfo() {
   $('#demo-reset')?.addEventListener('click', async () => {
     if (!(await nachfrage('Alle Demo-Daten auf den Anfang zurücksetzen?', 'Zurücksetzen'))) return;
     demoZuruecksetzen();
-    kind.abmelden();
+    kind.kinderAufGeraet().forEach((k) => kind.abmelden(k.code));
     woche = null;
     location.hash = '#/';
   });

@@ -5,18 +5,40 @@ import { lesen, schreiben } from './speicher.js';
 import { isoDatum, wocheVon, inWoche } from './regeln.js';
 
 const LOKAL = 'sc_lokal_historie'; // [{uebung_id, datum}]
-const CODE = 'sc_kind_code';
-const CACHE = 'sc_kind_cache';
-const WARTESCHLANGE = 'sc_kind_offen'; // offline abgehakt, noch nicht gesendet
-const ERFOLGE = 'sc_erfolge';
+const CODE = 'sc_kind_code'; // aktuell ausgewähltes Kind
+const LISTE = 'sc_kinder_geraet'; // alle Kinder auf diesem Gerät: [{code, name}]
+const WARTESCHLANGE = 'sc_kind_offen'; // offline abgehakt, noch nicht gesendet (enthält den Code)
+// Pro Kind getrennt gespeichert:
+const cacheKey = (code) => `sc_kind_cache_${code}`;
+const erfolgeKey = (code) => `sc_erfolge_${code || 'geraet'}`;
 
 export const kindCode = () => lesen(CODE, null);
 
+// Umstellung von älteren Versionen (nur ein Kind pro Gerät)
+(function umstellen() {
+  const code = lesen(CODE, null);
+  if (!code || lesen(LISTE, null)) return;
+  const alt = lesen('sc_kind_cache', null);
+  schreiben(LISTE, [{ code, name: alt?.name || 'Kind' }]);
+  if (alt) schreiben(cacheKey(code), alt);
+  const altErfolge = lesen('sc_erfolge', null);
+  if (altErfolge) schreiben(erfolgeKey(code), altErfolge);
+  schreiben('sc_kind_cache', null);
+  schreiben('sc_erfolge', null);
+})();
+
+export const kinderAufGeraet = () => lesen(LISTE, []);
+
 export function erfolge() {
-  return lesen(ERFOLGE, { wocheFertig: false, quizPerfekt: false, bekannt: [] });
+  return lesen(erfolgeKey(kindCode()), { wocheFertig: false, quizPerfekt: false, bekannt: [] });
 }
 export function erfolgeSpeichern(e) {
-  schreiben(ERFOLGE, e);
+  schreiben(erfolgeKey(kindCode()), e);
+}
+
+function merken(code, name) {
+  const liste = kinderAufGeraet().filter((k) => k.code !== code);
+  schreiben(LISTE, [...liste, { code, name: name || 'Kind' }].sort((a, b) => a.name.localeCompare(b.name, 'de')));
 }
 
 export async function anmelden(code) {
@@ -24,12 +46,24 @@ export async function anmelden(code) {
   if (sauber.length < 4) throw new ApiFehler('Der Code ist zu kurz.');
   const daten = await rpc('kind_daten', { p_code: sauber, p_woche: wocheVon() });
   schreiben(CODE, sauber);
-  schreiben(CACHE, daten);
+  schreiben(cacheKey(sauber), daten);
+  merken(sauber, daten.name);
   return daten;
 }
 
-export function abmelden() {
-  [CODE, CACHE, WARTESCHLANGE, ERFOLGE].forEach((k) => schreiben(k, null));
+// Zu einem anderen Kind auf diesem Gerät wechseln
+export function wechseln(code) {
+  if (kinderAufGeraet().some((k) => k.code === code)) schreiben(CODE, code);
+}
+
+// Ein Kind von diesem Gerät entfernen (Standard: das aktuelle)
+export function abmelden(code = kindCode()) {
+  if (!code) return;
+  schreiben(LISTE, kinderAufGeraet().filter((k) => k.code !== code));
+  schreiben(cacheKey(code), null);
+  schreiben(erfolgeKey(code), null);
+  schreiben(WARTESCHLANGE, lesen(WARTESCHLANGE, []).filter((a) => a.args.p_code !== code));
+  if (kindCode() === code) schreiben(CODE, kinderAufGeraet()[0]?.code || null);
 }
 
 async function sendeWarteschlange() {
@@ -59,20 +93,21 @@ export async function ladeWoche(woche, standardWoche) {
   try {
     await sendeWarteschlange();
     daten = await rpc('kind_daten', { p_code: kindCode(), p_woche: woche });
-    schreiben(CACHE, daten);
+    schreiben(cacheKey(kindCode()), daten);
+    merken(kindCode(), daten.name);
   } catch (e) {
     if (e.status) {
       // Code ungültig (z. B. Kind gelöscht oder neuer Code)
       abmelden();
       throw e;
     }
-    daten = lesen(CACHE, null);
+    daten = lesen(cacheKey(kindCode()), null);
     offline = true;
     if (!daten) throw e;
   }
   // offline abgehakte Einheiten schon anzeigen
   let historie = daten.historie || [];
-  for (const a of lesen(WARTESCHLANGE, [])) {
+  for (const a of lesen(WARTESCHLANGE, []).filter((x) => x.args.p_code === kindCode())) {
     if (a.typ === 'weg') historie = historie.filter((h) => !(h.uebung_id === a.args.p_uebung && inWoche(h.datum, a.args.p_woche)));
     else historie = [...historie, { uebung_id: a.args.p_uebung, datum: a.args.p_datum }];
   }
@@ -122,7 +157,7 @@ export async function zuruecknehmen(uebungId) {
 }
 
 export function lokaleDatenLoeschen() {
-  [LOKAL, ERFOLGE].forEach((k) => schreiben(k, null));
+  [LOKAL, erfolgeKey(null)].forEach((k) => schreiben(k, null));
 }
 
 // Team-Fortschritt der Woche (nur Summen aller Kinder, keine Namen). null = nicht verfügbar.
