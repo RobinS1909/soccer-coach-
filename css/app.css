@@ -274,3 +274,15 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .block-link { display: block; margin: 6px auto 0; }
 /* Menüleiste: eigene Ebene, damit iOS sie zuverlässig am unteren Rand hält */
 .nav { transform: translateZ(0); -webkit-transform: translateZ(0); }
+
+/* QR-Code zum Zeigen auf Tablet/Handy */
+.qr-seite { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; padding: 8px 0 24px; }
+.qr-rahmen { background: #fff; border: 8px solid var(--gelb); border-radius: 20px; padding: 14px; flex: none; }
+.qr-rahmen img { display: block; width: min(72vw, 52vh, 420px); height: auto; aspect-ratio: 1; max-width: 100%; }
+.qr-text { min-width: 0; max-width: 420px; }
+.qr-text h1 { margin-top: 0; }
+.qr-text ol { padding-left: 1.3em; font-size: 1.1rem; }
+.qr-text li { margin: 6px 0; }
+.qr-adresse { font-size: 1.5rem; font-weight: 900; color: var(--gelb); margin-top: 14px; overflow-wrap: anywhere; }
+@media (min-width: 700px) { main:has(.qr-seite) { max-width: 1000px; } }
+.kopfzeile > div { display: flex; gap: 4px; align-items: center; }

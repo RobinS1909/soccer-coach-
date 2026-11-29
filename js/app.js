@@ -75,6 +75,7 @@ async function route() {
     if (teil === 'alle') return zeigeAlle(id);
     if (teil === 'abzeichen') return zeigeAbzeichen();
     if (teil === 'info') return zeigeInfo();
+    if (teil === 'qr') return zeigeQr();
     if (teil === 'trainer' && online) {
       setzeNav('trainer');
       return zeigeTrainer(app, daten, id);
@@ -439,6 +440,28 @@ async function zeigeAbzeichen() {
     <a class="link mitte block" href="#/info">Infos & Datenschutz</a>`;
 }
 
+// ---------------- QR-Code zum Zeigen (Tablet/Handy) ----------------
+function zeigeQr() {
+  setzeNav('');
+  app.innerHTML = `
+    <button class="zurueck" data-zurueck>‹ Zurück</button>
+    <section class="qr-seite">
+      <div class="qr-rahmen"><img src="icons/qr-app.png" alt="QR-Code zu training.svsoltau.de" width="300" height="300"></div>
+      <div class="qr-text">
+        <h1>Scannen &amp; loslegen ⚽</h1>
+        <ol>
+          <li>Handy-Kamera öffnen und auf den Code halten</li>
+          <li>Link antippen – die App öffnet sich</li>
+          <li>Code des Kindes eingeben</li>
+          <li>Teilen → „Zum Home-Bildschirm“</li>
+        </ol>
+        <p class="qr-adresse">training.svsoltau.de</p>
+      </div>
+    </section>`;
+  // Bildschirm anlassen, solange der Code gezeigt wird (falls das Gerät es erlaubt)
+  navigator.wakeLock?.request('screen').catch(() => {});
+}
+
 // ---------------- Info ----------------
 function zeigeInfo() {
   setzeNav('');
@@ -448,6 +471,7 @@ function zeigeInfo() {
       <h1>Über die App</h1>
       <p>Soccer Coach ist die Heimtrainings-App der U10 des SV Soltau von 1912 e.V.</p>
       <p><strong>Ansprechpartner:</strong> Robin Sedha (Trainer U10) · rs@svsoltau.de</p>
+      <a class="knopf zweit" href="#/qr">📱 QR-Code zur App zeigen</a>
       <h2>Datenschutz in Kürze</h2>
       <ul>
         <li>Wir speichern nur: Vorname/Spitzname, erledigte Einheiten mit Datum und die Anwesenheit beim Training.</li>

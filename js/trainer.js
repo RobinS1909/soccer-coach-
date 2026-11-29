@@ -83,7 +83,7 @@ function zeigeLogin(meldung = '') {
 async function render() {
   const tabs = { uebersicht: 'Übersicht', anwesenheit: 'Anwesenheit', plan: 'Wochenplan', kinder: 'Kinder', team: 'Team' };
   el.innerHTML = `
-    <div class="kopfzeile"><h1>Trainer</h1><button class="link" id="logout">Abmelden</button></div>
+    <div class="kopfzeile"><h1>Trainer</h1><div><a class="link" href="#/qr">QR-Code</a><button class="link" id="logout">Abmelden</button></div></div>
     <div class="tabs">${Object.entries(tabs).map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'aktiv' : ''}">${n}</button>`).join('')}</div>
     <div id="inhalt"><div class="laden">⚽</div></div>`;
   el.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
