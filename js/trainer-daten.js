@@ -7,6 +7,7 @@ const supabase = {
   erledigungen: (von, bis) => db.lesen(`erledigung?select=kind_id,uebung_id,datum&datum=gte.${von}&datum=lt.${bis}`),
   trainings: (von, bis) => db.lesen(`training?select=id,datum,anwesenheit(kind_id,anwesend)&datum=gte.${von}&datum=lt.${bis}&order=datum`),
   plan: (woche) => db.lesen(`wochenplan?select=uebung_id,art&woche=eq.${woche}`),
+  plaene: (von, bis) => db.lesen(`wochenplan?select=woche,uebung_id,art&woche=gte.${von}&woche=lt.${bis}`),
   trainingAnlegen: (datum) => db.einfuegen('training', { datum }),
   anwesenheitSetzen: (zeilen) => db.einfuegen('anwesenheit', zeilen, true),
   trainingLoeschen: (id) => db.loeschen(`training?id=eq.${id}`),

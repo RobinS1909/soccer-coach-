@@ -120,6 +120,7 @@ export const demoTrainer = {
   trainings: mitDb((db, von, bis) =>
     db.training.filter((t) => t.datum >= von && t.datum < bis).map((t) => ({ ...t, anwesenheit: db.anwesenheit.filter((a) => a.training_id === t.id) }))),
   plan: mitDb((db, woche) => db.wochenplan.filter((p) => p.woche === woche)),
+  plaene: mitDb((db, von, bis) => db.wochenplan.filter((p) => p.woche >= von && p.woche < bis)),
   trainingAnlegen: mitDb((db, datum) => { if (!db.training.some((t) => t.datum === datum)) db.training.push({ id: id(), datum }); }),
   anwesenheitSetzen: mitDb((db, zeilen) => {
     for (const z of zeilen) {
