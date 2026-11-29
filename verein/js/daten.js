@@ -9,14 +9,15 @@ import { saisonStart } from './zeit.js';
 export const online = Boolean(ONLINE && SUPABASE_URL && SUPABASE_ANON_KEY);
 const BASIS = String(SUPABASE_URL || '').replace(/\/$/, '');
 const SITZUNG = 'tz-sitzung';
-const DEMO = 'tz-demo-v2';
+const DEMO = 'tz-demo-v3';
 
 export const TABELLEN = ['tz_spieler', 'tz_kontakt', 'tz_termin', 'tz_teilnahme', 'tz_abwesenheit', 'tz_uebung',
-  'tz_bewertung', 'tz_gespraech', 'tz_kasse', 'tz_dienst', 'tz_scout', 'tz_mitglied', 'tz_einladung'];
+  'tz_bewertung', 'tz_gespraech', 'tz_kasse', 'tz_dienst', 'tz_scout', 'tz_mitglied', 'tz_einladung',
+  'tz_spielerlaubnis', 'tz_passfoto', 'tz_rueckmeldung'];
 const VEREINSTABELLEN = ['tz_mannschaft', 'tz_platz'];
 
 // Schlüssel je Tabelle (meist "id")
-const SCHLUESSEL = { tz_teilnahme: ['termin_id', 'spieler_id'], tz_kontakt: ['spieler_id'], tz_einladung: ['code'] };
+const SCHLUESSEL = { tz_teilnahme: ['termin_id', 'spieler_id'], tz_rueckmeldung: ['termin_id', 'spieler_id'], tz_kontakt: ['spieler_id'], tz_spielerlaubnis: ['spieler_id'], tz_passfoto: ['spieler_id'], tz_einladung: ['code'] };
 const schluessel = (t) => SCHLUESSEL[t] || ['id'];
 const gleich = (t, a, b) => schluessel(t).every((k) => a[k] === b[k]);
 
@@ -116,11 +117,28 @@ export async function ladeTeam(teamId) {
     tz_uebung: `/rest/v1/tz_uebung?or=(mannschaft_id.is.null,${f.replace('=', '.')})`,
     tz_termin: `/rest/v1/tz_termin?${f}&datum=gte.${ab}`,
     tz_teilnahme: `/rest/v1/tz_teilnahme?select=termin_id,spieler_id,mannschaft_id,status,tz_termin!inner(datum)&${f}&tz_termin.datum=gte.${ab}`,
+    tz_rueckmeldung: `/rest/v1/tz_rueckmeldung?select=termin_id,spieler_id,mannschaft_id,antwort,grund,kommentar,geaendert_am,tz_termin!inner(datum)&${f}&tz_termin.datum=gte.${ab}`,
+    // Passfotos ohne das Bild selbst (das wird erst im Spielerprofil geladen)
+    tz_passfoto: `/rest/v1/tz_passfoto?select=spieler_id,mannschaft_id,datum&${f}`,
   };
   const ergebnisse = await Promise.all(TABELLEN.map((t) => anfrage(PFADE[t] || `/rest/v1/${t}?${f}`).catch(() => [])));
-  ergebnisse[TABELLEN.indexOf('tz_teilnahme')].forEach((z) => delete z.tz_termin);
+  ['tz_teilnahme', 'tz_rueckmeldung'].forEach((t) => ergebnisse[TABELLEN.indexOf(t)].forEach((z) => delete z.tz_termin));
+  // Zu-/Absagen der übrigen Spieler (ohne Gründe) – für Eltern/Spieler, die nur ihr eigenes Kind direkt lesen dürfen
+  const rm = ergebnisse[TABELLEN.indexOf('tz_rueckmeldung')];
+  const alle = await anfrage('/rest/v1/rpc/tz_wer_kommt', { method: 'POST', body: { m: teamId, ab } }).catch(() => []);
+  for (const z of alle) if (!rm.some((x) => x.termin_id === z.termin_id && x.spieler_id === z.spieler_id)) rm.push({ ...z, grund: '', kommentar: '' });
   TABELLEN.forEach((t, i) => { cache[t] = ergebnisse[i]; });
   geladenesTeam = teamId;
+}
+
+// Passfoto eines Spielers (Bild wird nur bei Bedarf geladen)
+export async function passfoto(spielerId) {
+  const z = eins('tz_passfoto', { spieler_id: spielerId });
+  if (!z) return null;
+  if (z.bild || !online) return z;
+  const [r] = await anfrage(`/rest/v1/tz_passfoto?spieler_id=eq.${spielerId}&select=bild`);
+  if (r) z.bild = r.bild;
+  return z;
 }
 
 // Termine aller Mannschaften in einem Zeitraum (Platzbelegung)

@@ -43,9 +43,10 @@ export const BEREICHE = [
   },
   {
     id: 'spieler', titel: 'Spieler', icon: 'personen', rollen: TRAINERTEAM, unten: true,
-    text: 'Kader mit Spielerprofilen, Bewertungen, Entwicklung und Gesprächen.',
+    text: 'Kader mit Spielerprofilen, Spielerlaubnis (Passfoto, Geschäftsstelle), Bewertungen und Gesprächen.',
     seiten: [
       { id: 'kader', titel: 'Kader' },
+      { id: 'spielerlaubnis', titel: 'Spielerlaubnis' },
       { id: 'bewertung', titel: 'Bewertungen' },
       { id: 'gespraeche', titel: 'Gespräche' },
     ],
@@ -83,7 +84,8 @@ export const BEREICHE = [
     text: 'Eigene Daten, eigene Abwesenheiten, Unterlagen und Abmelden.',
     seiten: [
       { id: 'konto', titel: 'Mein Konto' },
-      { id: 'meine-abwesenheiten', titel: 'Abmelden / Abwesenheiten', rollen: ['spieler'] },
+      { id: 'mein-kind', titel: 'Passfoto & Spielerlaubnis', rollen: ['spieler'] },
+      { id: 'meine-abwesenheiten', titel: 'Abwesenheiten', rollen: ['spieler'] },
       { id: 'dateien', titel: 'Unterlagen' },
     ],
   },

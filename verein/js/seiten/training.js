@@ -5,6 +5,7 @@ import { heute, plusTage, montag, datumLang, datumKurz, uhr, kw, WOCHENTAGE, sai
 import { kader, termine, naechster, status, beteiligung, name, STATUS } from '../logik.js';
 import { GRUNDSTOCK, SCHWERPUNKTE } from '../grundstock.js';
 import { icon } from '../icons.js';
+import * as zusage from './zusage.js';
 
 let woche = montag(heute());
 let belegWoche = montag(heute());
@@ -27,14 +28,13 @@ export const terminFelder = (art) => [
 ];
 
 function terminKarte(t, ctx) {
-  const k = kader(ctx.team.id);
-  const dabei = k.filter((s) => status(t, s).status !== 'weg').length;
   const ziel = t.art === 'spiel' ? `#/spiele/vorbereitung/${t.id}` : `#/training/einheit/${t.id}`;
   const titel = t.art === 'spiel' ? `${t.heim ? 'Heim' : 'Auswärts'} gegen ${t.gegner}` : t.titel || 'Training';
   return `<a class="termin-zeile ${t.abgesagt ? 'abgesagt' : ''} ${t.art}" href="${ziel}">
     <span class="art-symbol">${icon(t.art === 'spiel' ? 'ball' : 'pfeife')}</span>
     <span class="termin-text"><strong>${esc(titel)}</strong><small>${zeitText(t)} · ${esc(t.ort || 'Ort offen')}${t.abgesagt ? ' · ABGESAGT' : ''}</small></span>
-    ${ctx.trainer && !t.abgesagt ? `<span class="zahl-marke" title="dabei">${dabei}/${k.length}</span>` : ''}
+    ${ctx.trainer && !t.abgesagt ? zusage.stand(t, ctx) : ''}
+    ${!ctx.trainer && !t.abgesagt ? (ctx.meineSpieler || []).map((s) => `<span class="zahl-marke">${esc(s.vorname)}: ${zusage.kurzStatus(t, s)}</span>`).join('') : ''}
   </a>`;
 }
 
@@ -131,11 +131,12 @@ export function einheit(el, ctx) {
         <button class="knopf klein zweit" data-a="drucken">PDF / Drucken</button></div>` : ''}
     </section>
     ${ctx.trainer ? `
+    ${zusage.trainerKarte(t, ctx)}
     <section class="karte">
-      <div class="karte-kopf"><h2>Spieler</h2><span class="grau">${zahl('da')} dabei · ${zahl('individuell')} individuell · ${zahl('weg')} fehlen</span></div>
-      <p class="grau klein nicht-drucken">Wer nichts einträgt, ist dabei. Abwesenheiten werden automatisch übernommen. Tippe zum Ändern.</p>
+      <div class="karte-kopf"><h2>Anwesenheit</h2><span class="grau">${zahl('da')} dabei · ${zahl('individuell')} individuell · ${zahl('weg')} fehlen</span></div>
+      <p class="grau klein nicht-drucken">Wer nichts einträgt, ist dabei. Absagen und Abwesenheiten werden automatisch übernommen. Nach dem Training hier eintragen, wer wirklich da war.</p>
       <ul class="anwesenheit">${stat.map(({ s, status: st, grund, manuell }) => `
-        <li><span class="nr">${s.nr ?? ''}</span><span class="wer"><strong>${esc(name(s))}</strong><small>${esc((s.positionen || []).join(', '))}${grund ? ' · ' + esc(grund) : ''}</small></span>
+        <li><span class="nr">${s.nr ?? ''}</span><span class="wer"><strong>${esc(name(s))}</strong><small>${esc((s.positionen || []).join(', '))}${grund ? ' · ' + esc(grund) : ''} · ${zusage.kurzStatus(t, s)}</small></span>
         <span class="umschalter" role="group" aria-label="Status ${esc(s.vorname)}">${Object.entries(STATUS).map(([w, l]) => `<button data-a="status" data-s="${s.id}" data-w="${w}" class="${st === w ? 'an' : ''}" aria-pressed="${st === w}">${l}</button>`).join('')}</span>
         ${manuell ? `<button class="mini nicht-drucken" data-a="reset" data-s="${s.id}" title="Eigenen Eintrag entfernen">↺</button>` : ''}</li>`).join('')}</ul>
     </section>
@@ -152,9 +153,11 @@ export function einheit(el, ctx) {
     </section>` : spielerSicht(t, ctx)}`;
 
   el.onclick = async (e) => {
+    if (await zusage.klick(e, ctx)) return;
     const b = e.target.closest('[data-a]'); if (!b) return;
     const a = b.dataset.a;
     try {
+      if (a === 'erinnern') return zusage.erinnern(t, ctx);
       if (a === 'status') {
         await speichere('tz_teilnahme', { termin_id: t.id, spieler_id: b.dataset.s, mannschaft_id: ctx.team.id, status: b.dataset.w });
         return ctx.neu();
@@ -200,12 +203,9 @@ export function einheit(el, ctx) {
 }
 
 function spielerSicht(t, ctx) {
-  return (ctx.meineSpieler || []).map((s) => {
-    const st = status(t, s);
-    return `<section class="karte"><div class="karte-kopf"><h2>${esc(name(s))}</h2><span class="marke ${st.status === 'weg' ? '' : 'voll'}">${STATUS[st.status]}</span></div>
-      ${st.grund ? `<p class="grau">${esc(st.grund)}</p>` : '<p class="grau">Wer nichts einträgt, ist dabei.</p>'}
-      <a class="knopf klein zweit" href="#/profil/meine-abwesenheiten">Abwesenheit eintragen</a></section>`;
-  }).join('') || leer('Deinem Konto ist noch kein Spieler zugeordnet.');
+  return ((ctx.meineSpieler || []).map((s) => `<section class="karte"><div class="karte-kopf"><h2>${esc(name(s))}</h2></div>
+      ${zusage.knoepfe(t, s, ctx)}</section>`).join('') || leer('Deinem Konto ist noch kein Spieler zugeordnet.'))
+    + `<section class="karte"><h2>Wer kommt?</h2>${zusage.teilnehmer(t, ctx)}</section>`;
 }
 
 // ---------- Übungen ----------

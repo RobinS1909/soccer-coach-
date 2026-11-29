@@ -424,3 +424,39 @@ body.ohne-nav .rahmen { margin-left: 0; }
   .wahl label span { display: none; }
 }
 .wahl label[hidden] { display: none; }
+
+/* ---------- Zu-/Absagen (wie SpielerPlus) ---------- */
+.zusage { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 2px; }
+.zusage button { font: inherit; font-size: .86rem; font-weight: 700; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--linie); background: var(--grund); color: var(--text); cursor: pointer; padding: 6px 8px; }
+.zusage button.an { background: var(--text); color: var(--grund); border-color: var(--text); }
+.zusage button.z-ab.an { background: var(--grund); color: var(--text); border: 2px solid var(--text); text-decoration: line-through; }
+.zusage button.z-unsicher.an { background: var(--flaeche-2); color: var(--text); border: 2px dashed var(--text); }
+.zusage button:disabled { opacity: .45; cursor: not-allowed; }
+.zusage-liste { list-style: none; padding: 0; margin: 0; }
+.zusage-liste li { padding: 12px 0; border-bottom: 1px solid var(--linie); }
+.zusage-liste li:last-child { border-bottom: 0; }
+.zusage-liste small { display: block; color: var(--grau); }
+.rm-stand { display: inline-flex; gap: 8px; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--grau); }
+.rm-stand b { color: var(--text); }
+
+/* ---------- Spielerlaubnis ---------- */
+.erlaubnis-marken { display: inline-flex; gap: 4px; flex: none; }
+.erlaubnis-marken i { font-style: normal; font-size: .7rem; font-weight: 700; border-radius: 999px; padding: 1px 7px; border: 1px solid var(--linie); white-space: nowrap; }
+.erlaubnis-marken i.ok { background: var(--text); color: var(--grund); border-color: var(--text); }
+.erlaubnis-marken i.offen { border: 1.5px dashed var(--text); }
+.karte.erlaubnis.unvollstaendig { border: 2px dashed var(--text); }
+.erlaubnis-raster { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: start; }
+.passfoto-rahmen { margin: 0; width: 110px; aspect-ratio: 4 / 5; border: 1px solid var(--linie); border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--flaeche-2); }
+.passfoto { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ohne-foto { font-size: .78rem; color: var(--grau); text-align: center; padding: 6px; }
+.pruefliste { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.pruefliste li { display: flex; gap: 12px; align-items: flex-start; }
+.pruefliste li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pruefliste small { color: var(--grau); }
+.pruefliste .aktionen { margin-top: 6px; }
+.kasten { flex: none; width: 28px; height: 28px; border: 2px solid var(--text); border-radius: 6px; display: inline-grid; place-items: center; font-weight: 800; background: var(--grund); color: var(--text); font-size: 1rem; padding: 0; }
+button.kasten { cursor: pointer; font: inherit; font-weight: 800; }
+.erledigt .kasten, .kasten[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+.haken-inline { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.haken-inline input { width: 18px; height: 18px; accent-color: var(--text); }
+@media (max-width: 480px) { .erlaubnis-raster { grid-template-columns: 84px 1fr; gap: 12px; } .passfoto-rahmen { width: 84px; } }

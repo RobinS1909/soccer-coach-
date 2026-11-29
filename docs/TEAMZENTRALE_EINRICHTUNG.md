@@ -13,7 +13,8 @@ Für den Echtbetrieb sind diese Schritte nötig. Rechne mit etwa 1–2 Stunden.
    - Das legt alle Tabellen an. Sie beginnen mit `tz_`, die Tabellen der Kinder-App bleiben unberührt.
    - Es legt auch die Zugriffsregeln an: Wer darf was sehen?
    - Und es trägt die 30 Mannschaften ein. Die Namen kannst du später in der App ändern.
-   - Das Skript darf mehrfach ausgeführt werden, es geht dabei nichts verloren.
+   - Das Skript darf mehrfach ausgeführt werden, es geht dabei nichts verloren. Nach Updates der App
+     (z. B. Spielerlaubnis, Zu-/Absagen) einfach erneut ausführen – neue Tabellen kommen dazu.
 
 ## 2. E-Mail-Versand einrichten
 
@@ -58,13 +59,15 @@ Die Zugangsdaten für Supabase kommen automatisch aus der vorhandenen `config.js
 | Vereinsadmin / Sportliche Leitung | alle Mannschaften, Mannschaften anlegen, Plätze, Vereinsübungen, alle Zugänge |
 | Cheftrainer / Co-Trainer | alles in der eigenen Mannschaft, Trainer und Eltern einladen |
 | Kassenwart | Mannschaftskasse; Termine und Kader nur lesen |
-| Spieler / Eltern | Termine, Treffpunkt, freigegebener Kader bzw. Startelf, eigenes Kind abmelden, eigene Kassenbeträge |
+| Spieler / Eltern | Termine, Treffpunkt, freigegebener Kader bzw. Startelf, für das eigene Kind zu-/absagen, Passfoto hochladen, eigene Kassenbeträge |
 
 Diese Regeln setzt die Datenbank durch. Selbst mit einer veränderten App kommt niemand an fremde Daten.
 
 ## Datenschutz
 
 - Kontaktdaten liegen in einer eigenen Tabelle, die nur das Trainerteam lesen kann.
+- Passfotos sehen nur das Trainerteam und die eigene Familie. Sie werden verkleinert gespeichert (ca. 30 KB).
+- Absagegründe (z. B. „krank“) sehen nur das Trainerteam und die eigene Familie. Die Mannschaft sieht nur, wer kommt.
 - Die Datenbank steht in der EU (Supabase, Region Frankfurt).
 - Für Kinder unter 16 braucht ihr eine Einwilligung der Eltern. Vorlage: `docs/Datenschutz-Elterninfo.md` und `eltern-paket/`.
 - Am Saisonende setzt ihr abgehende Spieler auf „Abgang“ oder löscht sie.

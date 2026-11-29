@@ -59,11 +59,13 @@ Navigation, Reiter und Rollen-Filter werden daraus erzeugt.
 | Übersicht | nächstes Training/Spiel, Hinweise, Monatskalender, Anwesenheit; für Eltern: „Mein Kind“ mit Absagen-Knopf | alle |
 | Training | Kalender (Woche, Serien), Einheit (Anwesenheit Dabei/Fehlt/Individuell, Ablauf aus Übungen, Notizen, PDF), Übungen*, Analyse*, Plätze & Belegung* | alle (*Trainerteam) |
 | Spiele | Spielplan mit Bilanz, Spielvorbereitung mit Freigabe-Stufen + WhatsApp, Aufstellung auf dem Spielfeld*, Spielbericht* | alle (*Trainerteam) |
-| Spieler | Kader + Profil (Kontakt, Beteiligung, Tore, Entwicklung), Bewertungen + Vergleich, Gespräche mit Wiedervorlage | Trainerteam |
+| Spieler | Kader + Profil (Kontakt, Beteiligung, Tore, Entwicklung), **Spielerlaubnis** (Passfoto max. 6 Monate alt, Haken „Geschäftsstelle geklärt“, Pass-Nr.), Bewertungen + Vergleich, Gespräche | Trainerteam |
 | Teammanagement | Abwesenheiten, Materialdienst (reihum), Mannschaftskasse, Standards (kommt später) | je nach Rolle |
 | Scouting | Beobachtungsliste mit Status und Tags, Gegnerberichte | Trainerteam |
 | Verein | Mannschaften (30), Trainerteam & Einladungen, Benutzer & Rollen, Einstellungen/Sicherung | Leitung, Trainer |
-| Profil | Konto, Abmelden fürs eigene Kind, Unterlagen | alle |
+| Profil | Konto, Passfoto & Spielerlaubnis fürs eigene Kind, Abwesenheiten, Unterlagen | alle |
+
+**Zu- und Absagen (wie SpielerPlus):** Eltern/Spieler sagen in der Übersicht, beim Training und beim Spiel für ihr Kind zu, ab (mit Grund) oder „unsicher“. Das Trainerteam sieht den Stand (✓ / ? / ✕ / keine Antwort), kann per WhatsApp an Offene erinnern, und Absagen zählen automatisch als „Fehlt“. Je Mannschaft gibt es eine Rückmeldefrist (Stunden vor Beginn). Absagegründe sehen nur Trainerteam und die eigene Familie.
 
 ### Dateien
 

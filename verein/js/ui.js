@@ -114,3 +114,35 @@ export function teilen(titel, text, link) {
 }
 
 export const leer = (text) => `<p class="leer">${esc(text)}</p>`;
+
+// Foto auswählen (Handy: Kamera oder Galerie), auf Passbildgröße verkleinern (max. 360×450, JPEG).
+// Liefert eine Daten-URL (ca. 20–40 KB) oder null.
+export function bildWaehlen() {
+  return new Promise((fertig) => {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*';
+    input.style.display = 'none';
+    document.body.appendChild(input);
+    input.onchange = () => {
+      const datei = input.files && input.files[0];
+      input.remove();
+      if (!datei) return fertig(null);
+      if (!datei.type.startsWith('image/')) { hinweis('Bitte ein Bild auswählen'); return fertig(null); }
+      const url = URL.createObjectURL(datei);
+      const img = new Image();
+      img.onload = () => {
+        // Hochformat 4:5 aus der Bildmitte zuschneiden
+        const ziel = 4 / 5; let sw = img.width; let sh = img.height;
+        if (sw / sh > ziel) sw = sh * ziel; else sh = sw / ziel;
+        const sx = (img.width - sw) / 2; const sy = (img.height - sh) / 2;
+        const c = document.createElement('canvas'); c.width = 360; c.height = 450;
+        c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, 360, 450);
+        URL.revokeObjectURL(url);
+        fertig(c.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); hinweis('Bild konnte nicht gelesen werden'); fertig(null); };
+      img.src = url;
+    };
+    input.click();
+  });
+}

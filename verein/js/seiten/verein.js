@@ -64,12 +64,13 @@ export function mannschaften(el, ctx) {
       { name: 'altersklasse', label: 'Altersklasse', liste: ['U6', 'U7', 'U8', 'U9', 'U10', 'U11', 'U12', 'U13', 'U14', 'U15', 'U16', 'U17', 'U18', 'U19', 'Herren', 'Frauen', 'Ü32'] },
       { name: 'spielform', label: 'Spielform', typ: 'auswahl', optionen: [[3, 'Funino 3 gegen 3'], [5, '5 gegen 5'], [7, '7 gegen 7'], [9, '9 gegen 9'], [11, '11 gegen 11']] },
       { name: 'liga', label: 'Liga / Staffel' },
+      { name: 'absagefrist', label: 'Rückmeldefrist für Zu-/Absagen (Stunden vor Beginn, 0 = bis zum Beginn)', typ: 'zahl', min: 0, max: 168 },
       { name: 'sortierung', label: 'Reihenfolge', typ: 'zahl' },
-    ], alt || { spielform: 11, sortierung: alle.length + 1 }, { loeschen: Boolean(alt), text: alt ? 'Achtung: Löschen entfernt auch Kader, Termine und Kasse dieser Mannschaft.' : '' });
+    ], alt || { spielform: 11, sortierung: alle.length + 1, absagefrist: 3 }, { loeschen: Boolean(alt), text: alt ? 'Achtung: Löschen entfernt auch Kader, Termine und Kasse dieser Mannschaft.' : '' });
     if (!w) return;
     try {
       if (w._loeschen) { if (alt.id === ctx.team.id) return hinweis('Erst zu einer anderen Mannschaft wechseln'); await entferne('tz_mannschaft', alt); }
-      else await speichere('tz_mannschaft', { ...(alt || {}), ...w, spielform: Number(w.spielform), sortierung: w.sortierung ?? 99 });
+      else await speichere('tz_mannschaft', { ...(alt || {}), ...w, spielform: Number(w.spielform), sortierung: w.sortierung ?? 99, absagefrist: w.absagefrist ?? 0 });
       ctx.neu(true);
     } catch (f) { fehlerZeigen(f); }
   };

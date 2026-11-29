@@ -20,6 +20,12 @@ const NACHNAMEN = ['Meyer', 'Müller', 'Schulz', 'Behrens', 'Bostelmann', 'Cohrs
 const GEGNER = ['TuS Bispingen', 'MTV Wietzendorf', 'SV Munster', 'TV Jahn Schneverdingen', 'SC Wietzenbruch', 'VfL Westercelle', 'TSV Bergen', 'SV Walsrode', 'MTV Soltau II', 'TSV Dorfmark'];
 const POS = { 3: ['FS'], 5: ['TW', 'AB', 'AB', 'ST', 'ST'], 7: ['TW', 'IV', 'LV', 'RV', 'ZM', 'ZM', 'ST'], 9: ['TW', 'IV', 'IV', 'LV', 'RV', 'ZM', 'ZM', 'LA', 'ST'], 11: ['TW', 'IV', 'IV', 'LV', 'RV', 'DM', 'ZM', 'ZM', 'LA', 'RA', 'ST'] };
 
+// Platzhalter-Passfoto (Silhouette mit Initiale) – nur für die Demo
+export function platzhalterFoto(vorname) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150"><rect width="120" height="150" fill="#e6e6e6"/><circle cx="60" cy="58" r="28" fill="#9a9a9a"/><path d="M14 150c4-34 22-50 46-50s42 16 46 50z" fill="#9a9a9a"/><text x="60" y="68" font-family="sans-serif" font-size="30" font-weight="700" text-anchor="middle" fill="#fff">${vorname[0]}</text></svg>`;
+  return 'data:image/svg+xml;base64,' + btoa(svg);
+}
+
 // Fester Zufall, damit die Demo bei jedem Start gleich aussieht
 function zufall(start) { let s = start; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
@@ -31,12 +37,13 @@ export function demoDaten() {
   const d = {
     tz_mannschaft: [], tz_platz: [], tz_spieler: [], tz_kontakt: [], tz_termin: [], tz_teilnahme: [], tz_abwesenheit: [],
     tz_uebung: [], tz_bewertung: [], tz_gespraech: [], tz_kasse: [], tz_dienst: [], tz_scout: [], tz_mitglied: [], tz_einladung: [],
+    tz_spielerlaubnis: [], tz_passfoto: [], tz_rueckmeldung: [],
   };
   const plaetze = ['Hauptplatz Rasen', 'Kunstrasen', 'Nebenplatz', 'Halle Schulzentrum'];
   plaetze.forEach((name) => d.tz_platz.push({ id: id(), name }));
 
   MANNSCHAFTEN_VORLAGE.forEach(([name, ak, form], i) => {
-    const m = { id: id(), name, altersklasse: ak, spielform: form, liga: ak.startsWith('U') ? 'Kreisliga Heidekreis' : i === 26 ? 'Bezirksliga' : 'Kreisliga', sortierung: i + 1 };
+    const m = { id: id(), name, altersklasse: ak, spielform: form, liga: ak.startsWith('U') ? 'Kreisliga Heidekreis' : i === 26 ? 'Bezirksliga' : 'Kreisliga', sortierung: i + 1, absagefrist: ak.startsWith('U') ? 3 : 24 };
     d.tz_mannschaft.push(m);
     const maedchen = name.includes('Juniorinnen') || name === 'Frauen';
     const anzahl = Math.max(8, form + 4 + Math.floor(r() * 5));
@@ -86,6 +93,21 @@ export function demoDaten() {
         });
       }
     }
+    // Spielerlaubnis + Passfoto: die meisten erledigt, einige offen oder Foto zu alt
+    kader.forEach((s, k) => {
+      const x = r();
+      d.tz_spielerlaubnis.push({ spieler_id: s.id, mannschaft_id: m.id, geklaert: x > 0.15, geklaert_am: x > 0.15 ? plusTage(heute, -Math.floor(r() * 120)) : null, passnummer: x > 0.15 ? String(Math.floor(1e7 + r() * 9e7)) : '', notiz: '' });
+      if (k % 7 !== 3) d.tz_passfoto.push({ spieler_id: s.id, mannschaft_id: m.id, datum: plusTage(heute, -(k % 5 === 1 ? 200 + Math.floor(r() * 200) : Math.floor(r() * 150))), bild: platzhalterFoto(s.vorname) });
+    });
+    // Zu-/Absagen für die nächsten 14 Tage (wie bei SpielerPlus: zu, ab, unsicher oder noch keine Antwort)
+    d.tz_termin.filter((t) => t.mannschaft_id === m.id && t.datum >= heute && t.datum <= plusTage(heute, 14)).forEach((t) => {
+      kader.forEach((s) => {
+        const x = r();
+        if (x < 0.6) d.tz_rueckmeldung.push({ termin_id: t.id, spieler_id: s.id, mannschaft_id: m.id, antwort: 'zu', grund: '', kommentar: '', geaendert_am: new Date().toISOString() });
+        else if (x < 0.68) d.tz_rueckmeldung.push({ termin_id: t.id, spieler_id: s.id, mannschaft_id: m.id, antwort: 'ab', grund: wahl(['krank', 'schule', 'sonstiges']), kommentar: wahl(['', 'Geburtstag Oma', 'Klassenfahrt']), geaendert_am: new Date().toISOString() });
+        else if (x < 0.73) d.tz_rueckmeldung.push({ termin_id: t.id, spieler_id: s.id, mannschaft_id: m.id, antwort: 'unsicher', grund: '', kommentar: 'Entscheidet sich kurzfristig', geaendert_am: new Date().toISOString() });
+      });
+    });
     // Abwesenheiten
     d.tz_abwesenheit.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[2].id, von: heute, bis: plusTage(heute, 6), art: 'krank', text: '' });
     d.tz_abwesenheit.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[5].id, von: plusTage(heute, 2), bis: plusTage(heute, 12), art: 'urlaub', text: 'Familienurlaub' });

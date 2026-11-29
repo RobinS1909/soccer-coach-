@@ -5,6 +5,7 @@ import { heute, datumLang, datumKurz, uhr, saisonStart } from '../zeit.js';
 import { kader, termine, status, name, kurzname, spieler } from '../logik.js';
 import { terminFelder, leererTermin } from './training.js';
 import { icon } from '../icons.js';
+import * as zusage from './zusage.js';
 
 // Formationen: Positionen als [Kürzel, x %, y %] – y = 0 ist das eigene Tor (unten)
 export const FORMATIONEN = {
@@ -99,13 +100,21 @@ export function vorbereitung(el, ctx) {
     ${freigabe !== 'treffpunkt' ? `<section class="karte"><h2>Kader (${imKader.length})</h2><ul class="spieler-liste">${imKader.map((s) => `<li><span class="nr">${s.nr ?? ''}</span>${esc(kurzname(s))}</li>`).join('')}</ul></section>` : ''}
     ${freigabe === 'startelf' && startelf.length ? `<section class="karte"><h2>Startelf</h2><ul class="spieler-liste">${startelf.map((s) => `<li><span class="nr">${s.nr ?? ''}</span>${esc(kurzname(s))}</li>`).join('')}</ul></section>` : ''}`;
 
-  if (!ctx.trainer) { el.innerHTML = spielKopf(t, ctx, 'vorbereitung') + spielerAnsicht; el.onclick = null; return; }
+  if (!ctx.trainer) {
+    el.innerHTML = spielKopf(t, ctx, 'vorbereitung')
+      + (ctx.meineSpieler || []).map((s) => `<section class="karte"><div class="karte-kopf"><h2>${esc(name(s))}: Zu- oder Absage</h2></div>${zusage.knoepfe(t, s, ctx)}</section>`).join('')
+      + spielerAnsicht
+      + `<section class="karte"><h2>Wer kommt?</h2>${zusage.teilnehmer(t, ctx)}</section>`;
+    el.onclick = (e) => zusage.klick(e, ctx);
+    return;
+  }
 
   el.innerHTML = `${spielKopf(t, ctx, 'vorbereitung')}
     <div class="werkzeug"><div class="aktionen">
       <button class="knopf klein zweit" data-a="bearbeiten">Spiel bearbeiten</button>
       <button class="knopf klein zweit" data-a="absagen">${t.abgesagt ? 'Wieder ansetzen' : 'Absagen'}</button>
       <button class="knopf klein" data-a="teilen">An Mannschaft schicken</button></div></div>
+    ${zusage.trainerKarte(t, ctx)}
     <div class="raster">
       <section class="karte"><h2>Verfügbarkeit</h2>
         <p><strong>${k.length - fehlen.length}</strong> von ${k.length} verfügbar</p>
@@ -125,7 +134,9 @@ export function vorbereitung(el, ctx) {
     try { await speichere('tz_termin', { ...t, freigabe: e.target.value }); hinweis('Freigabe gespeichert'); ctx.neu(); } catch (f) { fehlerZeigen(f); }
   };
   el.onclick = async (e) => {
+    if (await zusage.klick(e, ctx)) return;
     const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'erinnern') return zusage.erinnern(t, ctx);
     try {
       if (b.dataset.a === 'notiz') { await speichere('tz_termin', { ...t, notiz: el.querySelector('.notiz').value }); return hinweis('Gespeichert'); }
       if (b.dataset.a === 'absagen') { await speichere('tz_termin', { ...t, abgesagt: !t.abgesagt }); return ctx.neu(); }

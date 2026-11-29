@@ -11,17 +11,18 @@ import * as spiele from './seiten/spiele.js';
 import * as spielerS from './seiten/spieler.js';
 import * as team from './seiten/team.js';
 import * as verein from './seiten/verein.js';
+import * as erlaubnis from './seiten/erlaubnis.js';
 
 const SEITEN = {
   'uebersicht/start': uebersicht.start,
   'training/kalender': training.kalender, 'training/einheit': training.einheit, 'training/uebungen': training.uebungen,
   'training/analyse': training.analyse, 'training/plaetze': training.plaetzeSeite,
   'spiele/spielplan': spiele.spielplan, 'spiele/vorbereitung': spiele.vorbereitung, 'spiele/aufstellung': spiele.aufstellung, 'spiele/bericht': spiele.bericht,
-  'spieler/kader': spielerS.kaderSeite, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
+  'spieler/kader': spielerS.kaderSeite, 'spieler/spielerlaubnis': erlaubnis.uebersicht, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
   'team/abwesenheiten': team.abwesenheiten, 'team/material': team.material, 'team/kasse': team.kasse,
   'scouting/watchlist': verein.watchlist, 'scouting/berichte': verein.berichte,
   'verein/mannschaften': verein.mannschaften, 'verein/trainerteam': verein.trainerteam, 'verein/benutzer': verein.benutzer, 'verein/einstellungen': verein.einstellungen,
-  'profil/konto': verein.konto, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
+  'profil/konto': verein.konto, 'profil/mein-kind': erlaubnis.meinKind, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
 };
 
 const merke = (k, v) => { try { if (v !== undefined) localStorage.setItem('tz-' + k, v); return localStorage.getItem('tz-' + k); } catch { return v ?? null; } };

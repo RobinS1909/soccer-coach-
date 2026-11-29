@@ -3,6 +3,7 @@ import { liste, eins, speichere, entferne, einladen, einladungsLink, online } fr
 import { esc, formular, hinweis, leer, fehlerZeigen, teilen } from '../ui.js';
 import { heute, datumZahl, saisonStart } from '../zeit.js';
 import { kader, beteiligung, name, spieler, POSITIONEN, ABWESENHEIT, termine } from '../logik.js';
+import * as erlaubnis from './erlaubnis.js';
 
 export const KRITERIEN = ['Technik', 'Passspiel', 'Spielverständnis', 'Einsatz', 'Defensive', 'Offensive'];
 let gewaehlt = null;
@@ -43,7 +44,7 @@ export function kaderSeite(el, ctx) {
   const abgang = alle.filter((s) => s.status === 'abgang');
   const quote = Object.fromEntries(beteiligung(ctx.team.id, saisonStart()).map((b) => [b.spieler.id, b.quote]));
   const zeile = (s) => `<li><a href="#/spieler/kader/${s.id}"><span class="nr">${s.nr ?? ''}</span><span class="wer"><strong>${esc(name(s))}</strong><small>${esc((s.positionen || []).join(', ') || '–')}${s.jahrgang ? ' · Jg. ' + s.jahrgang : ''}</small></span>
-    ${quote[s.id] != null ? `<span class="quote" title="Trainingsbeteiligung">${quote[s.id]} %</span>` : ''}</a></li>`;
+    ${erlaubnis.marken(s)}${quote[s.id] != null ? `<span class="quote" title="Trainingsbeteiligung">${quote[s.id]} %</span>` : ''}</a></li>`;
   el.innerHTML = `
     <div class="werkzeug"><span class="grau">${aktiv.length} Spieler · ${abgang.length} Abgänge</span>
       <div class="aktionen"><button class="knopf klein" data-a="neu">+ Spieler</button><button class="knopf klein zweit" data-a="viele">Mehrere anlegen</button></div></div>
@@ -82,6 +83,7 @@ function profil(el, ctx, id) {
     <section class="karte profil-kopf"><span class="nr gross">${s.nr ?? ''}</span><div><h2>${esc(name(s))}</h2>
       <p class="grau">${esc((s.positionen || []).join(', ') || 'Keine Position')}${s.jahrgang ? ' · Jahrgang ' + s.jahrgang : ''}${s.status === 'abgang' ? ' · Abgang' : ''}</p></div>
       <div class="aktionen"><button class="knopf klein zweit" data-a="bearbeiten">Bearbeiten</button><button class="knopf klein zweit" data-a="einladen">Zugang für Eltern/Spieler</button></div></section>
+    ${erlaubnis.karte(s, ctx)}
     <div class="raster drei">
       <section class="karte kennzahl"><span>Trainingsbeteiligung</span><strong>${b.quote ?? '–'}${b.quote != null ? ' %' : ''}</strong><small>${b.da} Team · ${b.individuell} indiv. · ${b.weg} gefehlt</small></section>
       <section class="karte kennzahl"><span>Tore (Saison)</span><strong>${tore}</strong></section>
@@ -93,7 +95,9 @@ function profil(el, ctx, id) {
     <section class="karte"><div class="karte-kopf"><h2>Entwicklung</h2><a class="knopf klein zweit" href="#/spieler/bewertung" data-a="bewerten">Bewerten</a></div>${entwicklung(bew)}</section>
     <section class="karte"><h2>Abwesenheiten</h2>${abw.length ? `<ul class="einfach">${abw.map((a) => `<li>${datumZahl(a.von)} – ${datumZahl(a.bis)} · ${ABWESENHEIT[a.art]}${a.text ? ' · ' + esc(a.text) : ''}</li>`).join('')}</ul>` : leer('Keine.')}</section>
     <section class="karte"><div class="karte-kopf"><h2>Gespräche</h2><a class="knopf klein zweit" href="#/spieler/gespraeche">Alle Gespräche</a></div>${gesp.length ? `<ul class="einfach">${gesp.map((g) => `<li><strong>${datumZahl(g.datum)}</strong> ${esc(g.inhalt)}${g.ziele ? `<small>Ziele: ${esc(g.ziele)}</small>` : ''}</li>`).join('')}</ul>` : leer('Noch keine Gespräche dokumentiert.')}</section>`;
+  erlaubnis.fotosLaden(el);
   el.onclick = async (e) => {
+    if (await erlaubnis.klick(e, ctx)) return;
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     try {
       if (a === 'bewerten') { gewaehlt = id; return; }

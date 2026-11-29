@@ -181,6 +181,42 @@ create table if not exists public.tz_einladung (
   gueltig_bis timestamptz not null default now() + interval '30 days'
 );
 
+-- ---------- Spielerlaubnis, Passfoto, Zu-/Absagen ----------
+-- Absagefrist je Mannschaft (Stunden vor Beginn; 0 = bis zum Beginn)
+alter table public.tz_mannschaft add column if not exists absagefrist int not null default 0 check (absagefrist between 0 and 168);
+
+-- Spielerlaubnis: Klärung mit der Geschäftsstelle (nur Trainerteam setzt den Haken)
+create table if not exists public.tz_spielerlaubnis (
+  spieler_id uuid primary key references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  geklaert boolean not null default false,
+  geklaert_am date,
+  passnummer text not null default '',
+  notiz text not null default ''
+);
+
+-- Passfoto (verkleinertes JPEG als Daten-URL, ca. 20–40 KB). Aufnahmedatum für die 6-Monats-Regel.
+-- Eltern dürfen das Foto ihres eigenen Kindes hochladen.
+create table if not exists public.tz_passfoto (
+  spieler_id uuid primary key references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  datum date not null,
+  bild text not null check (char_length(bild) < 400000 and bild like 'data:image/%')
+);
+
+-- Zu-/Absagen zu Training und Spiel (durch Eltern/Spieler oder Trainer)
+create table if not exists public.tz_rueckmeldung (
+  termin_id uuid not null references public.tz_termin (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  antwort text not null check (antwort in ('zu', 'ab', 'unsicher')),
+  grund text not null default '',
+  kommentar text not null default '' check (char_length(kommentar) <= 300),
+  geaendert_am timestamptz not null default now(),
+  primary key (termin_id, spieler_id)
+);
+create index if not exists tz_rueckmeldung_team on public.tz_rueckmeldung (mannschaft_id);
+
 -- ---------- Rechte-Funktionen ----------
 create or replace function public.tz_vereinsweit() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -218,7 +254,8 @@ do $$
 declare t text;
 begin
   foreach t in array array['tz_mannschaft','tz_mitglied','tz_spieler','tz_kontakt','tz_termin','tz_teilnahme','tz_abwesenheit',
-                           'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung'] loop
+                           'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung',
+                           'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -286,7 +323,27 @@ do $$ begin
   perform public.tz_policy('tz_einladung', 'alles', 'all',
     'case when rolle = ''leitung'' then public.tz_vereinsweit() else public.tz_trainer(mannschaft_id) end');
 
+  -- Spielerlaubnis: Trainerteam sieht und pflegt; Eltern sehen den Stand des eigenen Kindes
+  perform public.tz_policy('tz_spielerlaubnis', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or public.tz_mein_spieler(spieler_id)');
+  perform public.tz_policy('tz_spielerlaubnis', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Passfoto: Trainerteam und Eltern des Kindes
+  perform public.tz_policy('tz_passfoto', 'alles', 'all', 'public.tz_trainer(mannschaft_id) or (public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
+
+  -- Zu-/Absagen: Gründe sieht nur das Trainerteam und die Familie selbst (Datenschutz, z. B. "krank").
+  -- Wer kommt, sieht die ganze Mannschaft über die Funktion tz_wer_kommt (ohne Gründe).
+  perform public.tz_policy('tz_rueckmeldung', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or public.tz_mein_spieler(spieler_id)');
+  perform public.tz_policy('tz_rueckmeldung', 'aendern', 'all', 'public.tz_trainer(mannschaft_id) or (public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
 end $$;
+
+-- ---------- Wer kommt? (Zu-/Absagen der Mannschaft ohne Gründe) ----------
+create or replace function public.tz_wer_kommt(m uuid, ab date)
+returns table (termin_id uuid, spieler_id uuid, mannschaft_id uuid, antwort text)
+language sql stable security definer set search_path = public as $$
+  select r.termin_id, r.spieler_id, r.mannschaft_id, r.antwort
+  from public.tz_rueckmeldung r join public.tz_termin t on t.id = r.termin_id
+  where r.mannschaft_id = m and t.datum >= ab and public.tz_mitglied_in(m);
+$$;
 
 -- ---------- Einladung annehmen ----------
 create or replace function public.tz_einladung_annehmen(p_code text, p_name text) returns json
@@ -308,6 +365,8 @@ begin
 end $$;
 
 revoke execute on function public.tz_einladung_annehmen(text, text) from public, anon;
+revoke execute on function public.tz_wer_kommt(uuid, date) from public, anon;
+grant execute on function public.tz_wer_kommt(uuid, date) to authenticated;
 grant execute on function public.tz_einladung_annehmen(text, text) to authenticated;
 grant execute on function public.tz_vereinsweit(), public.tz_trainer(uuid), public.tz_kassenwart(uuid),
   public.tz_mitglied_in(uuid), public.tz_mein_spieler(uuid) to authenticated;

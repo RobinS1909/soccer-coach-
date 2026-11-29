@@ -27,14 +27,51 @@ export function abwesenheitAm(spielerId, datum) {
   return liste('tz_abwesenheit', { spieler_id: spielerId }).find((a) => a.von <= datum && a.bis >= datum) || null;
 }
 
-// Grundannahme: wer nichts einträgt, ist dabei. Eintrag des Trainers geht vor, dann Abwesenheit.
+export const ANTWORT = { zu: 'Zugesagt', ab: 'Abgesagt', unsicher: 'Unsicher' };
+export const rueckmeldung = (termin, s) => liste('tz_rueckmeldung', { termin_id: termin.id, spieler_id: s.id })[0] || null;
+const absageText = (r) => (r.grund ? ABWESENHEIT[r.grund] || r.grund : 'Abgesagt') + (r.kommentar ? ` – ${r.kommentar}` : '');
+
+// Reihenfolge: Eintrag des Trainers > Abwesenheit > Zu-/Absage > Grundannahme "dabei".
+// "antwort" sagt zusätzlich, ob zu-/abgesagt wurde (null = noch keine Rückmeldung).
 export function status(termin, s) {
+  const r = rueckmeldung(termin, s);
+  const antwort = r ? r.antwort : null;
   const t = liste('tz_teilnahme', { termin_id: termin.id, spieler_id: s.id })[0];
-  if (t) return { status: t.status, grund: t.status === 'weg' ? (abwesenheitAm(s.id, termin.datum) ? ABWESENHEIT[abwesenheitAm(s.id, termin.datum).art] : 'abgemeldet') : '', manuell: true };
   const a = abwesenheitAm(s.id, termin.datum);
-  if (a) return { status: 'weg', grund: ABWESENHEIT[a.art] + (a.text ? ` – ${a.text}` : ''), manuell: false };
-  return { status: 'da', grund: '', manuell: false };
+  if (t) return { status: t.status, grund: t.status === 'weg' ? (a ? ABWESENHEIT[a.art] : r?.antwort === 'ab' ? absageText(r) : 'abgemeldet') : '', manuell: true, antwort: a ? 'ab' : antwort };
+  if (a) return { status: 'weg', grund: ABWESENHEIT[a.art] + (a.text ? ` – ${a.text}` : ''), manuell: false, antwort: 'ab' }; // Abwesenheit gilt als Absage
+  if (r?.antwort === 'ab') return { status: 'weg', grund: absageText(r), manuell: false, antwort };
+  return { status: 'da', grund: r?.antwort === 'unsicher' ? 'unsicher' + (r.kommentar ? ` – ${r.kommentar}` : '') : '', manuell: false, antwort };
 }
+
+// Stand der Rückmeldungen für einen Termin (wie bei SpielerPlus: zu / ab / unsicher / keine Antwort)
+export function rueckmeldeStand(termin, teamId) {
+  const z = { zu: [], ab: [], unsicher: [], offen: [] };
+  kader(teamId).forEach((s) => { const st = status(termin, s); z[st.antwort || 'offen'].push(s); });
+  return z;
+}
+
+// Absagefrist: so viele Stunden vor Beginn sind Zu-/Absagen durch Eltern/Spieler gesperrt
+export function fristVorbei(termin, team) {
+  const [j, m, t] = termin.datum.split('-').map(Number);
+  const [h, mi] = String(termin.beginn || '00:00').split(':').map(Number);
+  const beginn = new Date(j, m - 1, t, h, mi);
+  return Date.now() > beginn.getTime() - (Number(team?.absagefrist) || 0) * 3600e3;
+}
+
+// Spielerlaubnis: Passfoto (nicht älter als 6 Monate) + Zugehörigkeit mit der Geschäftsstelle geklärt
+export function erlaubnis(s) {
+  const e = liste('tz_spielerlaubnis', { spieler_id: s.id })[0] || {};
+  const f = liste('tz_passfoto', { spieler_id: s.id })[0];
+  let foto = 'fehlt'; let gueltigBis = null;
+  if (f) {
+    const d = new Date(f.datum + 'T12:00'); d.setMonth(d.getMonth() + 6);
+    gueltigBis = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    foto = gueltigBis < heute() ? 'alt' : 'ok';
+  }
+  return { foto, fotoDatum: f?.datum || null, gueltigBis, geklaert: Boolean(e.geklaert), geklaertAm: e.geklaert_am || null, passnummer: e.passnummer || '', notiz: e.notiz || '', ok: foto === 'ok' && Boolean(e.geklaert) };
+}
+export const FOTO = { ok: 'Foto aktuell', alt: 'Foto älter als 6 Monate', fehlt: 'Foto fehlt' };
 
 // Beteiligung je Spieler über vergangene, nicht abgesagte Trainings im Zeitraum
 export function beteiligung(teamId, von, bis = heute()) {

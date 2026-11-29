@@ -4,6 +4,8 @@ import { esc, formular, hinweis, fehlerZeigen, euro } from '../ui.js';
 import { heute, plusTage, datumLang, datumKurz, uhr, ausIso, isoDatum } from '../zeit.js';
 import { kader, termine, naechster, status, name, kurzname, kassenstand, ABWESENHEIT, STATUS } from '../logik.js';
 import { icon } from '../icons.js';
+import * as zusage from './zusage.js';
+import { erlaubnis } from '../logik.js';
 
 let monat = heute().slice(0, 7);
 
@@ -18,7 +20,7 @@ function terminKarte(t, ueberschrift, ctx) {
     <p>${esc(datumLang(t.datum))} · ${uhr(t.beginn)}${t.ende ? ` – ${uhr(t.ende)}` : ''} Uhr</p>
     ${t.treffpunkt ? `<p class="grau">Treffpunkt ${uhr(t.treffpunkt)} Uhr</p>` : ''}
     <p class="grau">${icon('ort')} ${esc(t.ort || 'Ort offen')}</p>
-    ${ctx.trainer ? `<p class="marke voll inline">${dabei} von ${k.length} dabei</p>` : ''}
+    ${ctx.trainer ? `<p class="marke voll inline">${dabei} von ${k.length} dabei</p> ${zusage.stand(t, ctx)}` : ''}
   </a>`;
 }
 
@@ -69,9 +71,12 @@ function hinweise(ctx) {
     if (faellig.length) h.push(`<li><a href="#/spieler/gespraeche"><strong>${faellig.length} Gespräch(e) zur Wiedervorlage</strong></a></li>`);
     const spiel = naechster(ctx.team.id, 'spiel');
     if (spiel && !(spiel.aufstellung?.slots || []).some(Boolean) && spiel.datum <= plusTage(heute(), 7)) h.push(`<li><a href="#/spiele/aufstellung/${spiel.id}"><strong>Aufstellung fürs nächste Spiel fehlt</strong><small>${datumKurz(spiel.datum)} gegen ${esc(spiel.gegner)}</small></a></li>`);
+    const offen = k.filter((x) => !erlaubnis(x).ok);
+    if (offen.length) h.push(`<li><a href="#/spieler/spielerlaubnis"><strong>${offen.length} Spieler ohne vollständige Spielerlaubnis</strong><small>Passfoto fehlt/zu alt oder Geschäftsstelle nicht geklärt</small></a></li>`);
     const ohneAblauf = naechster(ctx.team.id, 'training');
     if (ohneAblauf && !(ohneAblauf.ablauf || []).length) h.push(`<li><a href="#/training/einheit/${ohneAblauf.id}"><strong>Nächstes Training hat noch keinen Ablauf</strong><small>${datumKurz(ohneAblauf.datum)}</small></a></li>`);
   }
+  if (!ctx.trainer) (ctx.meineSpieler || []).filter((s) => erlaubnis(s).foto !== 'ok').forEach((s) => h.push(`<li><a href="#/profil/mein-kind"><strong>Passfoto für ${esc(s.vorname)} ${erlaubnis(s).foto === 'alt' ? 'ist älter als 6 Monate' : 'fehlt'}</strong><small>Für die Spielerlaubnis bitte ein aktuelles Foto hochladen</small></a></li>`));
   const meine = new Set((ctx.meineSpieler || []).map((s) => s.id));
   const dienste = liste('tz_dienst', { mannschaft_id: ctx.team.id }).filter((d) => meine.has(d.spieler_id));
   const termin = (id) => liste('tz_termin', { id })[0];
@@ -80,11 +85,12 @@ function hinweise(ctx) {
 }
 
 function meinKind(ctx) {
-  const kommend = termine(ctx.team.id).filter((t) => t.datum >= heute() && !t.abgesagt).slice(0, 5);
-  return (ctx.meineSpieler || []).map((s) => `<section class="karte"><h2>${esc(name(s))}: die nächsten Termine</h2>
-    <ul class="einfach">${kommend.map((t) => { const st = status(t, s); return `<li class="mit-knopf"><span><strong>${datumKurz(t.datum)} · ${t.art === 'spiel' ? 'Spiel gegen ' + esc(t.gegner) : 'Training'} ${uhr(t.beginn)}</strong>
-      <small>${STATUS[st.status]}${st.grund ? ' · ' + esc(st.grund) : ''}</small></span>
-      ${st.status === 'weg' ? '' : `<button class="knopf mini-text zweit" data-a="absagen" data-s="${s.id}" data-d="${t.datum}">Absagen</button>`}</li>`; }).join('')}</ul></section>`).join('');
+  const kommend = termine(ctx.team.id).filter((t) => t.datum >= heute() && !t.abgesagt).slice(0, 6);
+  return (ctx.meineSpieler || []).map((s) => `<section class="karte"><div class="karte-kopf"><h2>${esc(name(s))}: Zu- und Absagen</h2></div>
+    <p class="grau klein">Bitte für jeden Termin zu- oder absagen. Der Trainer sieht es sofort.</p>
+    <ul class="zusage-liste">${kommend.map((t) => `<li><div><strong>${datumKurz(t.datum)} · ${t.art === 'spiel' ? 'Spiel gegen ' + esc(t.gegner) : 'Training'}</strong>
+      <small>${uhr(t.beginn)} Uhr${t.treffpunkt ? ' · Treffpunkt ' + uhr(t.treffpunkt) : ''} · ${esc(t.ort || '')}</small></div>
+      ${zusage.knoepfe(t, s, ctx)}</li>`).join('') || '<li class="leer">Keine Termine.</li>'}</ul></section>`).join('');
 }
 
 export function start(el, ctx) {
@@ -96,7 +102,9 @@ export function start(el, ctx) {
     ${hinweise(ctx)}
     <div class="raster">${kalender(ctx)}${ctx.trainer ? anwesenheit(nt, ctx) : ''}</div>`;
   el.onclick = async (e) => {
+    if (await zusage.klick(e, ctx)) return;
     const b = e.target.closest('[data-a]'); if (!b) return;
+    if (b.dataset.a === 'erinnern') return zusage.erinnern(liste('tz_termin', { id: b.dataset.t })[0], ctx);
     if (b.dataset.a === 'mz' || b.dataset.a === 'mv') {
       const d = ausIso(`${monat}-01`); d.setMonth(d.getMonth() + (b.dataset.a === 'mv' ? 1 : -1));
       monat = isoDatum(d).slice(0, 7); return ctx.neu();
