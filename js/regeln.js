@@ -68,32 +68,38 @@ export function standardPlan(daten, wocheIso) {
 }
 
 /**
- * Auswertung pro Kind über mehrere abgeschlossene Wochen.
- * wochen: Liste von Montagen (ISO); planFuer(woche) -> {basis:[...]}.
- * erledigungen: [{kind_id, uebung_id, datum}], trainings: [{id, datum, anwesenheit:[{kind_id, anwesend}]}]
- * Gewertet wird ab der ersten Aktivität eines Kindes (Abhaken oder Training), damit
- * später angelegte Kinder nicht für Wochen davor schlechter dastehen.
+ * Wochenpunkte eines Kindes (einfaches Modell):
+ * Training vor Ort = 20 %, jede Pflicht-Aufgabe = 80 % / Anzahl Pflicht-Aufgaben (bei 4 Aufgaben je 20 %).
+ * Gibt es in der Woche kein eingetragenes Training, zählen nur die Aufgaben (dann je 25 %).
  */
-export function auswertung({ kinder, erledigungen, trainings, wochen, planFuer }) {
-  const woche = (iso) => wocheVon(ausIso(iso));
+export function wochenPunkte({ basis, erledigt, trainingsDa, trainingsGesamt }) {
+  const set = new Set(erledigt);
+  const aufgaben = basis.filter((id) => set.has(id)).length;
+  const anteilAufgaben = basis.length ? aufgaben / basis.length : 0;
+  const prozent = trainingsGesamt
+    ? Math.round(20 * (trainingsDa / trainingsGesamt) + 80 * anteilAufgaben)
+    : Math.round(100 * anteilAufgaben);
+  return { aufgaben, aufgabenGesamt: basis.length, trainingsDa, trainingsGesamt, prozent };
+}
+
+/**
+ * Auswertung pro Kind für eine Woche plus Schnitt der letzten abgeschlossenen Wochen.
+ * erledigungen: [{kind_id, uebung_id, datum}], trainings: [{datum, anwesenheit:[{kind_id, anwesend}]}]
+ * Wochen vor der ersten Aktivität eines Kindes zählen nicht mit (später angelegte Kinder).
+ */
+export function auswertung({ kinder, erledigungen, trainings, woche, schnittWochen, planFuer }) {
+  const montag = (iso) => wocheVon(ausIso(iso));
   return kinder.map((k) => {
     const meine = erledigungen.filter((e) => e.kind_id === k.id);
     const anw = trainings.flatMap((t) => t.anwesenheit.filter((a) => a.kind_id === k.id).map((a) => ({ datum: t.datum, da: a.anwesend })));
-    const ersteAktiv = [...meine.map((e) => woche(e.datum)), ...anw.map((a) => woche(a.datum))].sort()[0] || null;
-    const gezaehlt = ersteAktiv ? wochen.filter((w) => w >= ersteAktiv) : []; // ohne Aktivität: noch keine Wertung
-    let ist = 0, soll = 0, zielWochen = 0;
-    for (const w of gezaehlt) {
-      const verpasst = anw.filter((a) => !a.da && inWoche(a.datum, w)).length;
-      const r = berechneWoche({ basis: planFuer(w).basis, verpasst, erledigt: meine.filter((e) => inWoche(e.datum, w)).map((e) => e.uebung_id) });
-      ist += r.ist; soll += r.soll; if (r.fertig) zielWochen++;
-    }
-    const imZeitraum = anw.filter((a) => wochen.some((w) => inWoche(a.datum, w)));
-    const da = imZeitraum.filter((a) => a.da).length;
-    const trainingsAnzahl = imZeitraum.length;
-    const heimProzent = soll ? Math.round((ist / soll) * 100) : null;
-    const trainingProzent = trainingsAnzahl ? Math.round((da / trainingsAnzahl) * 100) : null;
-    const teile = [heimProzent, trainingProzent].filter((x) => x !== null);
-    const gesamt = teile.length ? Math.round(teile.reduce((a, b) => a + b, 0) / teile.length) : null;
-    return { id: k.id, name: k.name, da, trainings: trainingsAnzahl, trainingProzent, ist, soll, heimProzent, zielWochen, wochen: gezaehlt.length, gesamt, aktiv: Boolean(ersteAktiv) };
+    const ersteAktiv = [...meine.map((e) => montag(e.datum)), ...anw.map((a) => montag(a.datum))].sort()[0] || null;
+    const punkte = (w) => {
+      const tr = anw.filter((a) => inWoche(a.datum, w));
+      return wochenPunkte({ basis: planFuer(w).basis, erledigt: meine.filter((e) => inWoche(e.datum, w)).map((e) => e.uebung_id), trainingsDa: tr.filter((a) => a.da).length, trainingsGesamt: tr.length });
+    };
+    const diese = punkte(woche);
+    const gezaehlt = ersteAktiv ? schnittWochen.filter((w) => w >= ersteAktiv) : [];
+    const schnitt = gezaehlt.length ? Math.round(gezaehlt.map((w) => punkte(w).prozent).reduce((a, b) => a + b, 0) / gezaehlt.length) : null;
+    return { id: k.id, name: k.name, ...diese, schnitt, schnittWochen: gezaehlt.length };
   });
 }

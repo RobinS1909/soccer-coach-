@@ -297,25 +297,24 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .kind-name { flex: 1; text-align: left; font: inherit; font-weight: 800; font-size: 1.1rem; color: var(--weiss); background: none; border: 0; padding: 12px 10px; min-height: 52px; cursor: pointer; }
 .kind-option.aktiv .kind-name { color: var(--gelb); }
 
-/* Auswertung */
-.aw-filter { margin: 0 0 12px; }
-.aw-filter .chip { font: inherit; font-weight: 700; cursor: pointer; }
-.aw-schnitt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0; text-align: center; }
-.aw-schnitt > div { background: var(--flaeche-2); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; gap: 2px; }
-.aw-schnitt strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.aw-schnitt .klein { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Auswertung (einfach) */
+.aw-regel p { margin: 0; }
+.aw-regel .klein { margin-top: 6px; }
 .gut { color: var(--gruen); } .mittel { color: var(--gelb); } .schwach { color: var(--rot); }
-.aw-sort { margin: 4px 0 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-.aw-sort .link { padding: 8px 6px; }
-.aw-sort .link.aktiv { font-weight: 800; text-decoration-thickness: 3px; }
-.aw-platz { width: 26px; text-align: center; color: var(--grau); font-weight: 700; flex: none; font-variant-numeric: tabular-nums; }
-.aw-gesamt { font-weight: 900; font-size: 1.15rem; flex: none; font-variant-numeric: tabular-nums; }
-.aw-detail { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.aw-wert { display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content; align-items: center; gap: 10px; }
-.aw-label, .aw-wert strong { white-space: nowrap; }
-.aw-wert .klein { grid-column: 1 / -1; margin-top: -4px; }
-.aw-wert strong { text-align: right; font-variant-numeric: tabular-nums; }
-.aw-balken { height: 10px; background: var(--flaeche-2); border-radius: 99px; overflow: hidden; display: block; }
-.aw-balken span { display: block; height: 100%; background: var(--grau); }
-.aw-balken.gut span { background: var(--gruen); } .aw-balken.mittel span { background: var(--gelb); } .aw-balken.schwach span { background: var(--rot); }
-
+.aw-kopf, .aw-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 62px 88px 64px; align-items: center; gap: 8px; }
+.aw-kopf { padding: 0 14px; margin: 4px 0 6px; }
+.aw-kopf span:not(:first-child) { text-align: center; }
+.aw-zeile { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; padding: 10px 14px; min-height: 58px; }
+.aw-zeile .name { display: flex; flex-direction: column; white-space: normal; }
+.aw-schnitt-klein { font-weight: 500; }
+.aw-t { justify-self: center; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; }
+.aw-t.da { background: var(--gruen); color: #000; } .aw-t.weg { background: var(--rot); color: #000; } .aw-t.leer { color: var(--grau); }
+.aw-punkte { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+.aw-punkt { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--linie); }
+.aw-punkt.voll { background: var(--gelb); border-color: var(--gelb); }
+.aw-prozent { text-align: right; font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rund:disabled { opacity: .35; }
+@media (max-width: 360px) { .aw-kopf, .aw-zeile { grid-template-columns: minmax(0, 1fr) 40px 70px 56px; gap: 4px; } .aw-punkt { width: 11px; height: 11px; } }
+.aw-kopf .kurz { display: none; }
+.aw-kopf > span { white-space: nowrap; overflow: hidden; }
+@media (max-width: 400px) { .aw-kopf .lang { display: none; } .aw-kopf .kurz { display: inline; } }
