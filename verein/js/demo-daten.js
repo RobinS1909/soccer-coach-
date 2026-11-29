@@ -1,33 +1,108 @@
-// Beispieldaten nur für die Struktur-Vorschau. Später kommen die Daten aus der Datenbank (Supabase).
+// Beispieldaten für den Demo-Modus: 30 Mannschaften von der U6 bis zu den Herren.
+// Alle Namen sind erfunden. Wird nur benutzt, solange in verein/config.js ONLINE = false ist.
+import { isoDatum, plusTage, montag } from './zeit.js';
+
 export const VEREIN = { name: 'SV Soltau', voll: 'SV Soltau von 1912 e.V.' };
 
-export const MANNSCHAFTEN = [
-  { id: 'u10', name: 'U10', liga: 'Kreisliga Heidekreis' },
-  { id: 'u12', name: 'U12', liga: 'Kreisliga Heidekreis' },
-  { id: 'herren', name: 'Herren', liga: 'Bezirksliga' },
+export const MANNSCHAFTEN_VORLAGE = [
+  ['U6 Bambini', 'U6', 3], ['U7-1', 'U7', 3], ['U7-2', 'U7', 3], ['U8-1', 'U8', 5], ['U8-2', 'U8', 5],
+  ['U9-1', 'U9', 5], ['U9-2', 'U9', 5], ['U10-1', 'U10', 7], ['U10-2', 'U10', 7], ['U11-1', 'U11', 7],
+  ['U11-2', 'U11', 7], ['U12-1', 'U12', 9], ['U12-2', 'U12', 9], ['U13-1', 'U13', 9], ['U13-2', 'U13', 9],
+  ['U14', 'U14', 11], ['U15', 'U15', 11], ['U16', 'U16', 11], ['U17', 'U17', 11], ['U18', 'U18', 11],
+  ['U19', 'U19', 11], ['U11 Juniorinnen', 'U11', 7], ['U13 Juniorinnen', 'U13', 9], ['U15 Juniorinnen', 'U15', 11],
+  ['U17 Juniorinnen', 'U17', 11], ['Frauen', 'Frauen', 11], ['Herren I', 'Herren', 11], ['Herren II', 'Herren', 11],
+  ['Herren III', 'Herren', 11], ['Alte Herren', 'Ü32', 11],
 ];
 
-export const SPIELER = [
-  { nr: 1, name: 'Ben', pos: 'TW' },
-  { nr: 2, name: 'Luca', pos: 'IV' },
-  { nr: 3, name: 'Noah', pos: 'IV' },
-  { nr: 4, name: 'Finn', pos: 'LV' },
-  { nr: 5, name: 'Paul', pos: 'RV' },
-  { nr: 6, name: 'Elias', pos: 'ZM' },
-  { nr: 7, name: 'Emil', pos: 'ZM', abwesend: 'Krank' },
-  { nr: 8, name: 'Leon', pos: 'ZM' },
-  { nr: 9, name: 'Jonas', pos: 'ST' },
-  { nr: 10, name: 'Mats', pos: 'ST', abwesend: 'Urlaub' },
-  { nr: 11, name: 'Theo', pos: 'LA' },
-  { nr: 12, name: 'Anton', pos: 'RA' },
-];
+const JUNGS = ['Ben', 'Luca', 'Noah', 'Finn', 'Paul', 'Elias', 'Emil', 'Leon', 'Jonas', 'Mats', 'Theo', 'Anton', 'Felix', 'Henry', 'Jakob', 'Karl', 'Liam', 'Moritz', 'Oskar', 'Max', 'Tim', 'Jan', 'Lasse', 'Mika'];
+const MAEDCHEN = ['Emma', 'Mia', 'Lina', 'Lea', 'Ida', 'Clara', 'Lotta', 'Marie', 'Ella', 'Frieda', 'Greta', 'Hanna', 'Jule', 'Lena', 'Nele', 'Paula', 'Romy', 'Sophie'];
+const NACHNAMEN = ['Meyer', 'Müller', 'Schulz', 'Behrens', 'Bostelmann', 'Cohrs', 'Dittmer', 'Ehlers', 'Fricke', 'Gerdes', 'Hinrichs', 'Kruse', 'Lüdemann', 'Niebuhr', 'Peters', 'Rabe', 'Schröder', 'Tödter', 'Voigt', 'Wiechern'];
+const GEGNER = ['TuS Bispingen', 'MTV Wietzendorf', 'SV Munster', 'TV Jahn Schneverdingen', 'SC Wietzenbruch', 'VfL Westercelle', 'TSV Bergen', 'SV Walsrode', 'MTV Soltau II', 'TSV Dorfmark'];
+const POS = { 3: ['FS'], 5: ['TW', 'AB', 'AB', 'ST', 'ST'], 7: ['TW', 'IV', 'LV', 'RV', 'ZM', 'ZM', 'ST'], 9: ['TW', 'IV', 'IV', 'LV', 'RV', 'ZM', 'ZM', 'LA', 'ST'], 11: ['TW', 'IV', 'IV', 'LV', 'RV', 'DM', 'ZM', 'ZM', 'LA', 'RA', 'ST'] };
 
-// Termine relativ zu heute, damit die Vorschau immer aktuell wirkt.
-const tag = (plus, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + plus); d.setHours(h, m, 0, 0); return d; };
-const naechster = (wochentag) => { const d = new Date(); return (wochentag - d.getDay() + 7) % 7 || 7; };
+// Fester Zufall, damit die Demo bei jedem Start gleich aussieht
+function zufall(start) { let s = start; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
-export const TERMINE = [
-  { art: 'training', titel: 'Passspiel & Ballkontrolle', start: tag(naechster(2), 17), ende: tag(naechster(2), 18, 30), ort: 'Sportplatz Soltau, Kunstrasen' },
-  { art: 'training', titel: 'Torschuss', start: tag(naechster(4), 17), ende: tag(naechster(4), 18, 30), ort: 'Sportplatz Soltau, Kunstrasen' },
-  { art: 'spiel', titel: 'SV Soltau – TuS Gegner', heim: true, start: tag(naechster(6), 10, 30), treffpunkt: tag(naechster(6), 9, 45), ort: 'Sportplatz Soltau' },
-];
+export function demoDaten() {
+  const r = zufall(1912);
+  const id = () => 'd' + Math.floor(r() * 1e12).toString(36) + Math.floor(r() * 1e12).toString(36);
+  const wahl = (a) => a[Math.floor(r() * a.length)];
+  const heute = isoDatum();
+  const d = {
+    tz_mannschaft: [], tz_platz: [], tz_spieler: [], tz_kontakt: [], tz_termin: [], tz_teilnahme: [], tz_abwesenheit: [],
+    tz_uebung: [], tz_bewertung: [], tz_gespraech: [], tz_kasse: [], tz_dienst: [], tz_scout: [], tz_mitglied: [], tz_einladung: [],
+  };
+  const plaetze = ['Hauptplatz Rasen', 'Kunstrasen', 'Nebenplatz', 'Halle Schulzentrum'];
+  plaetze.forEach((name) => d.tz_platz.push({ id: id(), name }));
+
+  MANNSCHAFTEN_VORLAGE.forEach(([name, ak, form], i) => {
+    const m = { id: id(), name, altersklasse: ak, spielform: form, liga: ak.startsWith('U') ? 'Kreisliga Heidekreis' : i === 26 ? 'Bezirksliga' : 'Kreisliga', sortierung: i + 1 };
+    d.tz_mannschaft.push(m);
+    const maedchen = name.includes('Juniorinnen') || name === 'Frauen';
+    const anzahl = Math.max(8, form + 4 + Math.floor(r() * 5));
+    const jahrgang = ak.startsWith('U') ? 2026 - Number(ak.slice(1)) + 1 : null;
+    const pos = POS[form];
+    const genutzt = new Set();
+    for (let k = 0; k < anzahl; k++) {
+      let vor; do { vor = wahl(maedchen ? MAEDCHEN : JUNGS); } while (genutzt.has(vor) && genutzt.size < 18); genutzt.add(vor);
+      const s = { id: id(), mannschaft_id: m.id, vorname: vor, nachname: wahl(NACHNAMEN), nr: k + 1, positionen: [pos[k % pos.length]], jahrgang: jahrgang ?? 1985 + Math.floor(r() * 18), status: 'aktiv', seit: null, bis: null };
+      d.tz_spieler.push(s);
+      d.tz_kontakt.push({ spieler_id: s.id, mannschaft_id: m.id, eltern: jahrgang ? `Familie ${s.nachname}` : '', telefon: '0171 ' + Math.floor(1e6 + r() * 8e6), email: '', notiz: '' });
+    }
+    const kader = d.tz_spieler.filter((s) => s.mannschaft_id === m.id);
+
+    // Trainingsserie: zwei Tage pro Woche, 8 Wochen zurück bis 8 Wochen voraus
+    const tage = i < 8 ? [2, 4] : i < 21 ? [1, 3] : [2, 4];
+    const beginn = i < 11 ? '16:30' : i < 21 ? '17:30' : '19:00';
+    const ende = i < 11 ? '18:00' : i < 21 ? '19:00' : '20:30';
+    const ort = plaetze[i % 3 === 0 ? 1 : i % 3 === 1 ? 2 : 0];
+    const serie = id();
+    const start = plusTage(montag(heute), -56);
+    for (let w = 0; w < 17; w++) {
+      for (const t of tage) {
+        const datum = plusTage(start, w * 7 + t - 1);
+        const termin = { id: id(), mannschaft_id: m.id, art: 'training', datum, beginn, ende, ort, titel: 'Training', serie, gegner: '', heim: true, wettbewerb: '', treffpunkt: null, tore_wir: null, tore_gegner: null, freigabe: 'treffpunkt', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false };
+        d.tz_termin.push(termin);
+        if (datum < heute) {
+          for (const s of kader) {
+            const x = r();
+            if (x < 0.1) d.tz_teilnahme.push({ termin_id: termin.id, spieler_id: s.id, mannschaft_id: m.id, status: 'weg' });
+            else if (x < 0.14) d.tz_teilnahme.push({ termin_id: termin.id, spieler_id: s.id, mannschaft_id: m.id, status: 'individuell' });
+          }
+        }
+      }
+      // Spiel am Samstag (Herren sonntags)
+      if (w % 1 === 0 && w !== 9) {
+        const sonntag = ak === 'Herren' || ak === 'Frauen' || ak === 'Ü32';
+        const datum = plusTage(start, w * 7 + (sonntag ? 6 : 5));
+        const heim = r() < 0.5;
+        const anstoss = sonntag ? '15:00' : wahl(['10:00', '11:00', '13:00']);
+        const vergangen = datum < heute;
+        d.tz_termin.push({
+          id: id(), mannschaft_id: m.id, art: 'spiel', datum, beginn: anstoss, ende: null, ort: heim ? plaetze[0] : 'Auswärts', titel: '', serie: null,
+          gegner: wahl(GEGNER), heim, wettbewerb: 'Punktspiel', treffpunkt: anstoss.replace(/^(\d\d)/, (h) => String(Number(h) - 1).padStart(2, '0')),
+          tore_wir: vergangen ? Math.floor(r() * 5) : null, tore_gegner: vergangen ? Math.floor(r() * 4) : null,
+          freigabe: 'kader', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false,
+        });
+      }
+    }
+    // Abwesenheiten
+    d.tz_abwesenheit.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[2].id, von: heute, bis: plusTage(heute, 6), art: 'krank', text: '' });
+    d.tz_abwesenheit.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[5].id, von: plusTage(heute, 2), bis: plusTage(heute, 12), art: 'urlaub', text: 'Familienurlaub' });
+    // Trainerteam
+    d.tz_mitglied.push({ id: id(), user_id: 'u' + i + 'a', mannschaft_id: m.id, rolle: 'chef', spieler_id: null, name: `${wahl(['Thomas', 'Sven', 'Andreas', 'Jens', 'Marco', 'Sandra', 'Katrin'])} ${wahl(NACHNAMEN)}` });
+    if (r() < 0.7) d.tz_mitglied.push({ id: id(), user_id: 'u' + i + 'b', mannschaft_id: m.id, rolle: 'co', spieler_id: null, name: `${wahl(['Dirk', 'Nils', 'Björn', 'Tobias', 'Anja', 'Maren'])} ${wahl(NACHNAMEN)}` });
+    // Kasse
+    d.tz_kasse.push({ id: id(), mannschaft_id: m.id, spieler_id: null, datum: plusTage(heute, -40), art: 'einnahme', betrag: 150, text: 'Zuschuss Förderverein', bezahlt: true });
+    d.tz_kasse.push({ id: id(), mannschaft_id: m.id, spieler_id: null, datum: plusTage(heute, -20), art: 'ausgabe', betrag: 42.5, text: 'Getränke Heimspieltag', bezahlt: true });
+    kader.slice(0, 6).forEach((s, k) => d.tz_kasse.push({ id: id(), mannschaft_id: m.id, spieler_id: s.id, datum: plusTage(heute, -30), art: 'beitrag', betrag: 10, text: 'Mannschaftskasse Hinrunde', bezahlt: k < 4 }));
+    // Bewertungen für einige Spieler
+    kader.slice(0, 6).forEach((s) => {
+      for (let b = 0; b < 3; b++) {
+        d.tz_bewertung.push({ id: id(), mannschaft_id: m.id, spieler_id: s.id, termin_id: null, datum: plusTage(heute, -50 + b * 20), werte: { Technik: 4 + Math.floor(r() * 4) + b, Passspiel: 4 + Math.floor(r() * 4), Spielverständnis: 3 + Math.floor(r() * 4) + b, Einsatz: 6 + Math.floor(r() * 4), Defensive: 4 + Math.floor(r() * 5) }, notiz: '' });
+      }
+    });
+    d.tz_scout.push({ id: id(), mannschaft_id: m.id, art: 'spieler', name: `${wahl(maedchen ? MAEDCHEN : JUNGS)} ${wahl(NACHNAMEN)}`, verein: wahl(GEGNER), jahrgang, position: 'ZM', status: 'beobachtet', tags: ['schnell', 'linker Fuß'], bericht: 'Gute Ballannahme, spielt mutig nach vorne.', datum: plusTage(heute, -12) });
+  });
+  return d;
+}

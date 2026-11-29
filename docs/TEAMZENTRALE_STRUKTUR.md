@@ -1,6 +1,6 @@
 # SV Soltau – Teamzentrale: Analyse und Struktur
 
-Stand: 27.11.2026 · Abschnitt 1 (Struktur)
+Stand: 29.11.2026 · Abschnitte 1–9 umgesetzt
 
 Die Teamzentrale ist die Trainer- und Vereins-App des SV Soltau. Vorbild ist **Teamodo**
 (teamodo.de). Die Gestaltung ist schwarz-weiß. Sie liegt im Ordner `verein/` und läuft neben
@@ -49,53 +49,54 @@ Oben gibt es eine Mannschafts- und Vereinswahl. Unterseiten erscheinen als Reite
 
 ---
 
-## 2. Unsere Struktur
+## 2. Unsere Struktur (umgesetzt)
 
-Die Struktur steht vollständig in **`verein/js/struktur.js`**: Bereiche, Unterseiten, Rollen und
-der Plan je Seite. Navigation, Reiter und Rollen-Filter werden daraus automatisch erzeugt.
+Die Struktur steht zentral in **`verein/js/struktur.js`**: Bereiche, Unterseiten und Rollen.
+Navigation, Reiter und Rollen-Filter werden daraus erzeugt.
 
 | Bereich | Unterseiten | Wer sieht es |
 |---|---|---|
-| Übersicht | Start | alle |
-| Training | Kalender, Einheit, Übungen, Analyse*, Plätze & Belegung* | alle (*nur Trainerteam) |
-| Spiele | Spielplan, Spielvorbereitung*, Aufstellung*, Spielbericht* | alle (*nur Trainerteam) |
-| Spieler | Kader, Bewertungen, Spielergespräche | Trainerteam |
-| Teammanagement | Abwesenheiten, Formationen*, Standards*, Materialdienst, Mannschaftskasse | alle (*nur Trainerteam) |
-| Scouting | Beobachtungsliste, Berichte, Schattenkader (nur Sportliche Leitung) | Trainerteam |
-| Verein | Mannschaften, Trainerteam, Benutzer & Rollen, Einstellungen | Sportliche Leitung, Cheftrainer |
-| Profil | Mein Konto, Meine Abwesenheiten, Meine Dateien | alle |
-
-Trainerteam = Cheftrainer, Co-Trainer/Betreuer, Sportliche Leitung.
-
-**Weggelassen:** Den Bereich Finanzen (Gehälter, Boni, Sponsoring) habe ich vorerst weggelassen,
-weil er im Amateur- und Jugendbereich selten gebraucht wird. Er lässt sich jederzeit ergänzen.
+| Übersicht | nächstes Training/Spiel, Hinweise, Monatskalender, Anwesenheit; für Eltern: „Mein Kind“ mit Absagen-Knopf | alle |
+| Training | Kalender (Woche, Serien), Einheit (Anwesenheit Dabei/Fehlt/Individuell, Ablauf aus Übungen, Notizen, PDF), Übungen*, Analyse*, Plätze & Belegung* | alle (*Trainerteam) |
+| Spiele | Spielplan mit Bilanz, Spielvorbereitung mit Freigabe-Stufen + WhatsApp, Aufstellung auf dem Spielfeld*, Spielbericht* | alle (*Trainerteam) |
+| Spieler | Kader + Profil (Kontakt, Beteiligung, Tore, Entwicklung), Bewertungen + Vergleich, Gespräche mit Wiedervorlage | Trainerteam |
+| Teammanagement | Abwesenheiten, Materialdienst (reihum), Mannschaftskasse, Standards (kommt später) | je nach Rolle |
+| Scouting | Beobachtungsliste mit Status und Tags, Gegnerberichte | Trainerteam |
+| Verein | Mannschaften (30), Trainerteam & Einladungen, Benutzer & Rollen, Einstellungen/Sicherung | Leitung, Trainer |
+| Profil | Konto, Abmelden fürs eigene Kind, Unterlagen | alle |
 
 ### Dateien
 
 | Pfad | Inhalt |
 |---|---|
-| `verein/index.html` | Gerüst: Seitenleiste, Kopf mit Mannschafts- und Rollenwahl, Leiste unten |
-| `verein/css/verein.css` | Schwarz-weißes Design |
-| `verein/js/struktur.js` | **Bauplan: alle Bereiche, Unterseiten und Rollen** |
-| `verein/js/app.js` | Navigation, „Mehr“-Menü, Seiten, Vorschau-Ansichten |
-| `verein/js/demo-daten.js` | Beispieldaten (fiktive Spieler und Termine) |
-| `verein/js/icons.js` | Linien-Icons |
+| `verein/index.html`, `verein/css/verein.css` | Gerüst und schwarz-weißes Design (inklusive Druck/PDF) |
+| `verein/config.js` | `ONLINE = false` (Demo) oder `true` (Supabase) |
+| `verein/js/struktur.js` | Bauplan: Bereiche, Unterseiten, Rollen |
+| `verein/js/app.js` | Start, Anmeldung, Einladungen, Navigation, Rollen |
+| `verein/js/daten.js` | Datenzugriff: Demo (Gerät) oder Supabase |
+| `verein/js/logik.js` | Anwesenheit, Beteiligung, Kasse |
+| `verein/js/seiten/*.js` | die einzelnen Bereiche |
+| `verein/js/grundstock.js` | 17 mitgelieferte Mannschaftsübungen |
+| `verein/js/demo-daten.js` | Beispieldaten für 30 Mannschaften |
+| `supabase/teamzentrale.sql` | Tabellen `tz_*`, Zugriffsregeln, Einladungen, 30 Mannschaften |
 
-Mit Inhalt gefüllt sind bisher die Übersicht (nächstes Training, nächstes Spiel, Kalender,
-Anwesenheit) und der Kader. Alle anderen Seiten zeigen eine Karte „Geplant“ mit ihrem Funktionsumfang.
+Weitere Dokumente: `TEAMZENTRALE_EINRICHTUNG.md` (Einrichtung) und `TEAMZENTRALE_KOSTEN.md` (Kosten).
 
----
+## 3. Abschnitte
 
-## 3. Vorschlag für die nächsten Abschnitte
+1. Struktur ✔
+2. Datenbank, Login, Einladungen ✔
+3. Kader ✔
+4. Training mit Anwesenheit, Ablauf und PDF ✔
+5. Abwesenheiten (auch durch Eltern) ✔
+6. Spiele, Aufstellung und Freigabe ✔
+7. Analyse und Bewertungen ✔
+8. Kasse und Materialdienst ✔ – Standards folgen später
+9. Scouting und Vereinsebene ✔
 
-1. **Struktur** ✔ (dieser Stand)
-2. **Daten-Grundlage:** Tabellen in Supabase für Mannschaften, Spieler, Termine, Abwesenheiten und Rollen, dazu Login für Trainer
-3. **Kader:** Spielerprofile anlegen und bearbeiten, Spieler einladen
-4. **Training:** wiederkehrende Termine, Einheit mit Übungen, Anwesenheit, PDF
-5. **Abwesenheiten:** Absagen durch Eltern oder Spieler, Trainer-Einstellung
-6. **Spiele:** Spielplan, Aufstellung auf dem Spielfeld, Freigabe
-7. **Analyse und Bewertungen**
-8. **Teammanagement:** Kasse, Materialdienst, Standards
-9. **Scouting und Vereinsebene**
-
-Die Reihenfolge stimmen wir nach jedem Abschnitt ab.
+**Mögliche nächste Schritte:**
+- Standards als Skizze
+- Spielplan-Import von fussball.de
+- Push-Benachrichtigungen
+- Fahrgemeinschaften
+- Anbindung an die Heimtrainings-App der Kinder

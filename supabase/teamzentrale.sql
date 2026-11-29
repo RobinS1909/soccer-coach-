@@ -1,0 +1,328 @@
+-- =====================================================================
+-- SV Soltau – Teamzentrale: Datenbank (Supabase, Region EU)
+-- Einmal komplett im Supabase "SQL Editor" ausführen (gleiches Projekt wie
+-- die Heimtrainings-App möglich – alle Tabellen beginnen mit tz_ und
+-- berühren die Tabellen der Kinder-App nicht). Mehrfaches Ausführen schadet nicht.
+--
+-- Rollen (Tabelle tz_mitglied):
+--   admin    – Vereinsadmin: alles, alle Mannschaften
+--   leitung  – Sportliche Leitung: alles, alle Mannschaften
+--   chef/co  – Trainerteam einer Mannschaft: alles in dieser Mannschaft
+--   kasse    – Kassenwart einer Mannschaft: Kasse + Kader lesen
+--   spieler  – Spieler/Eltern: Termine sehen, eigene Abwesenheiten eintragen
+--
+-- Nach dem Ausführen: sich in der App registrieren, dann EINMAL hier ausführen
+-- (E-Mail anpassen), um sich zum Vereinsadmin zu machen:
+--   insert into public.tz_mitglied (user_id, rolle)
+--   select id, 'admin' from auth.users where email = 'DEINE@MAIL.de';
+-- =====================================================================
+
+-- ---------- Tabellen ----------
+create table if not exists public.tz_mannschaft (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 40),
+  altersklasse text not null default '',
+  spielform int not null default 11 check (spielform in (3, 5, 7, 9, 11)),
+  liga text not null default '',
+  sortierung int not null default 0
+);
+
+create table if not exists public.tz_mitglied (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  mannschaft_id uuid references public.tz_mannschaft (id) on delete cascade, -- null = vereinsweit
+  rolle text not null check (rolle in ('admin', 'leitung', 'chef', 'co', 'kasse', 'spieler')),
+  spieler_id uuid, -- bei Rolle spieler: zu welchem Spieler (Kind) das Konto gehört
+  name text not null default ''
+);
+create unique index if not exists tz_mitglied_eindeutig on public.tz_mitglied (user_id, coalesce(mannschaft_id, '00000000-0000-0000-0000-000000000000'::uuid), rolle, coalesce(spieler_id, '00000000-0000-0000-0000-000000000000'::uuid));
+
+create table if not exists public.tz_spieler (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  vorname text not null check (char_length(btrim(vorname)) between 1 and 40),
+  nachname text not null default '',
+  nr int check (nr between 0 and 99),
+  positionen text[] not null default '{}',
+  jahrgang int,
+  status text not null default 'aktiv' check (status in ('aktiv', 'abgang')),
+  seit date,
+  bis date
+);
+create index if not exists tz_spieler_team on public.tz_spieler (mannschaft_id);
+
+-- Kontaktdaten getrennt: nur Trainerteam darf sie sehen
+create table if not exists public.tz_kontakt (
+  spieler_id uuid primary key references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  eltern text not null default '',
+  telefon text not null default '',
+  email text not null default '',
+  notiz text not null default ''
+);
+
+create table if not exists public.tz_termin (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  art text not null check (art in ('training', 'spiel', 'sonstiges')),
+  datum date not null,
+  beginn time,
+  ende time,
+  ort text not null default '',
+  titel text not null default '',
+  serie text, -- gleiche Kennung = gleiche Trainingsserie
+  gegner text not null default '',
+  heim boolean not null default true,
+  wettbewerb text not null default '',
+  treffpunkt time,
+  tore_wir int,
+  tore_gegner int,
+  freigabe text not null default 'treffpunkt' check (freigabe in ('treffpunkt', 'kader', 'startelf')),
+  ablauf jsonb not null default '[]',
+  aufstellung jsonb not null default '{}',
+  notiz text not null default '',
+  abgesagt boolean not null default false
+);
+create index if not exists tz_termin_team_datum on public.tz_termin (mannschaft_id, datum);
+create index if not exists tz_termin_datum on public.tz_termin (datum);
+
+create table if not exists public.tz_teilnahme (
+  termin_id uuid not null references public.tz_termin (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  status text not null check (status in ('da', 'weg', 'individuell')),
+  primary key (termin_id, spieler_id)
+);
+
+create table if not exists public.tz_abwesenheit (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  von date not null,
+  bis date not null check (bis >= von),
+  art text not null check (art in ('krank', 'verletzt', 'urlaub', 'sperre', 'schule', 'unentschuldigt', 'sonstiges')),
+  text text not null default ''
+);
+
+create table if not exists public.tz_uebung (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid references public.tz_mannschaft (id) on delete cascade, -- null = für den ganzen Verein
+  titel text not null,
+  schwerpunkt text not null default '',
+  minuten int not null default 10,
+  material text not null default '',
+  beschreibung text not null default '',
+  video text not null default ''
+);
+
+create table if not exists public.tz_bewertung (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  termin_id uuid references public.tz_termin (id) on delete set null,
+  datum date not null,
+  werte jsonb not null default '{}',
+  notiz text not null default ''
+);
+
+create table if not exists public.tz_gespraech (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  datum date not null,
+  inhalt text not null default '',
+  ziele text not null default '',
+  wiedervorlage date
+);
+
+create table if not exists public.tz_kasse (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid references public.tz_spieler (id) on delete set null,
+  datum date not null,
+  art text not null check (art in ('beitrag', 'strafe', 'einnahme', 'ausgabe')),
+  betrag numeric(8, 2) not null check (betrag >= 0),
+  text text not null default '',
+  bezahlt boolean not null default false
+);
+
+create table if not exists public.tz_dienst (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  termin_id uuid not null references public.tz_termin (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  aufgabe text not null
+);
+
+create table if not exists public.tz_scout (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  art text not null default 'spieler' check (art in ('spieler', 'gegner')),
+  name text not null,
+  verein text not null default '',
+  jahrgang int,
+  position text not null default '',
+  status text not null default 'beobachtet' check (status in ('beobachtet', 'angesprochen', 'probetraining', 'zugesagt', 'abgesagt')),
+  tags text[] not null default '{}',
+  bericht text not null default '',
+  datum date not null default current_date
+);
+
+create table if not exists public.tz_platz (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique
+);
+
+create table if not exists public.tz_einladung (
+  code text primary key,
+  mannschaft_id uuid references public.tz_mannschaft (id) on delete cascade,
+  rolle text not null check (rolle in ('leitung', 'chef', 'co', 'kasse', 'spieler')),
+  spieler_id uuid references public.tz_spieler (id) on delete cascade,
+  gueltig_bis timestamptz not null default now() + interval '30 days'
+);
+
+-- ---------- Rechte-Funktionen ----------
+create or replace function public.tz_vereinsweit() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.tz_mitglied where user_id = auth.uid() and rolle in ('admin', 'leitung'));
+$$;
+
+-- Trainerteam dieser Mannschaft (oder vereinsweit)
+create or replace function public.tz_trainer(m uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.tz_vereinsweit() or exists (
+    select 1 from public.tz_mitglied where user_id = auth.uid() and mannschaft_id = m and rolle in ('chef', 'co'));
+$$;
+
+create or replace function public.tz_kassenwart(m uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.tz_trainer(m) or exists (
+    select 1 from public.tz_mitglied where user_id = auth.uid() and mannschaft_id = m and rolle = 'kasse');
+$$;
+
+-- irgendeine Rolle in dieser Mannschaft
+create or replace function public.tz_mitglied_in(m uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.tz_vereinsweit() or exists (
+    select 1 from public.tz_mitglied where user_id = auth.uid() and mannschaft_id = m);
+$$;
+
+-- gehört dieser Spieler (Kind) zum angemeldeten Eltern-/Spielerkonto?
+create or replace function public.tz_mein_spieler(s uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.tz_mitglied where user_id = auth.uid() and spieler_id = s);
+$$;
+
+-- ---------- Row Level Security ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['tz_mannschaft','tz_mitglied','tz_spieler','tz_kontakt','tz_termin','tz_teilnahme','tz_abwesenheit',
+                           'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;
+
+-- Hilfsmakro: Richtlinien neu anlegen
+create or replace function public.tz_policy(t text, name text, befehl text, bedingung text, pruefung text default null)
+returns void language plpgsql as $$
+begin
+  execute format('drop policy if exists %I on public.%I', name, t);
+  execute format('create policy %I on public.%I for %s to authenticated %s %s', name, t, befehl,
+    case when befehl = 'insert' then '' else 'using (' || bedingung || ')' end,
+    case when befehl in ('insert', 'update', 'all') then 'with check (' || coalesce(pruefung, bedingung) || ')' else '' end);
+end $$;
+
+-- Mannschaften: alle Mitglieder lesen, nur vereinsweit ändern
+do $$ begin
+  perform public.tz_policy('tz_mannschaft', 'lesen', 'select', 'public.tz_mitglied_in(id)');
+  perform public.tz_policy('tz_mannschaft', 'aendern', 'all', 'public.tz_vereinsweit()');
+
+  -- Mitglieder: eigene Einträge + Trainerteam sieht seine Mannschaft; Verwaltung vereinsweit
+  perform public.tz_policy('tz_mitglied', 'lesen', 'select', 'user_id = auth.uid() or public.tz_trainer(mannschaft_id) or public.tz_vereinsweit()');
+  perform public.tz_policy('tz_mitglied', 'aendern', 'all', 'public.tz_vereinsweit() or (rolle <> ''admin'' and rolle <> ''leitung'' and public.tz_trainer(mannschaft_id))');
+
+  -- Kader: Mitglieder der Mannschaft lesen, Trainerteam ändert
+  perform public.tz_policy('tz_spieler', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_spieler', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_kontakt', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Termine: Mitglieder lesen, Trainerteam ändert
+  perform public.tz_policy('tz_termin', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_termin', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Teilnahme: Trainerteam; Eltern sehen die des eigenen Kindes
+  perform public.tz_policy('tz_teilnahme', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or public.tz_mein_spieler(spieler_id)');
+  perform public.tz_policy('tz_teilnahme', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Abwesenheiten: Trainerteam alles, Eltern/Spieler für das eigene Kind
+  perform public.tz_policy('tz_abwesenheit', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_abwesenheit', 'aendern', 'all', 'public.tz_trainer(mannschaft_id) or (public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
+
+  -- Übungen: alle angemeldeten Mitglieder lesen; Vereinsübungen nur vereinsweit ändern
+  perform public.tz_policy('tz_uebung', 'lesen', 'select', 'mannschaft_id is null or public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_uebung', 'aendern', 'all', 'case when mannschaft_id is null then public.tz_vereinsweit() else public.tz_trainer(mannschaft_id) end');
+
+  -- Nur Trainerteam
+  perform public.tz_policy('tz_bewertung', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_gespraech', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_scout', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Kasse: Kassenwart + Trainerteam; Eltern sehen Einträge des eigenen Kindes
+  perform public.tz_policy('tz_kasse', 'lesen', 'select', 'public.tz_kassenwart(mannschaft_id) or public.tz_mein_spieler(spieler_id)');
+  perform public.tz_policy('tz_kasse', 'aendern', 'all', 'public.tz_kassenwart(mannschaft_id)');
+
+  -- Materialdienst: Mitglieder lesen, Trainerteam plant
+  perform public.tz_policy('tz_dienst', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_dienst', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Plätze: alle lesen, vereinsweit ändern
+  perform public.tz_policy('tz_platz', 'lesen', 'select', 'true');
+  perform public.tz_policy('tz_platz', 'aendern', 'all', 'public.tz_vereinsweit()');
+
+  -- Einladungen: nur wer einlädt (Annehmen läuft über die Funktion unten)
+  perform public.tz_policy('tz_einladung', 'alles', 'all',
+    'case when rolle = ''leitung'' then public.tz_vereinsweit() else public.tz_trainer(mannschaft_id) end');
+
+end $$;
+
+-- ---------- Einladung annehmen ----------
+create or replace function public.tz_einladung_annehmen(p_code text, p_name text) returns json
+language plpgsql security definer set search_path = public as $$
+declare e public.tz_einladung;
+begin
+  if auth.uid() is null then raise exception 'Bitte zuerst anmelden' using errcode = '42501'; end if;
+  select * into e from public.tz_einladung where code = upper(btrim(p_code)) and gueltig_bis > now();
+  if e.code is null then
+    perform pg_sleep(1);
+    raise exception 'Einladung unbekannt oder abgelaufen' using errcode = 'P0001';
+  end if;
+  insert into public.tz_mitglied (user_id, mannschaft_id, rolle, spieler_id, name)
+  values (auth.uid(), case when e.rolle = 'leitung' then null else e.mannschaft_id end, e.rolle, e.spieler_id, btrim(coalesce(p_name, '')))
+  on conflict do nothing;
+  -- Spieler-/Eltern-Einladungen gelten für ein Konto, Trainer-Einladungen für das ganze Trainerteam
+  if e.rolle = 'spieler' then delete from public.tz_einladung where code = e.code; end if;
+  return json_build_object('rolle', e.rolle, 'mannschaft_id', e.mannschaft_id);
+end $$;
+
+revoke execute on function public.tz_einladung_annehmen(text, text) from public, anon;
+grant execute on function public.tz_einladung_annehmen(text, text) to authenticated;
+grant execute on function public.tz_vereinsweit(), public.tz_trainer(uuid), public.tz_kassenwart(uuid),
+  public.tz_mitglied_in(uuid), public.tz_mein_spieler(uuid) to authenticated;
+revoke execute on function public.tz_policy(text, text, text, text, text) from public, anon, authenticated;
+
+-- ---------- Mannschaften des SV Soltau (Vorschlag, jederzeit änderbar) ----------
+insert into public.tz_mannschaft (name, altersklasse, spielform, sortierung)
+select * from (values
+  ('U6 Bambini', 'U6', 3, 1), ('U7-1', 'U7', 3, 2), ('U7-2', 'U7', 3, 3),
+  ('U8-1', 'U8', 5, 4), ('U8-2', 'U8', 5, 5), ('U9-1', 'U9', 5, 6), ('U9-2', 'U9', 5, 7),
+  ('U10-1', 'U10', 7, 8), ('U10-2', 'U10', 7, 9), ('U11-1', 'U11', 7, 10), ('U11-2', 'U11', 7, 11),
+  ('U12-1', 'U12', 9, 12), ('U12-2', 'U12', 9, 13), ('U13-1', 'U13', 9, 14), ('U13-2', 'U13', 9, 15),
+  ('U14', 'U14', 11, 16), ('U15', 'U15', 11, 17), ('U16', 'U16', 11, 18), ('U17', 'U17', 11, 19),
+  ('U18', 'U18', 11, 20), ('U19', 'U19', 11, 21), ('U11 Juniorinnen', 'U11', 7, 22), ('U13 Juniorinnen', 'U13', 9, 23),
+  ('U15 Juniorinnen', 'U15', 11, 24), ('U17 Juniorinnen', 'U17', 11, 25), ('Frauen', 'Frauen', 11, 26),
+  ('Herren I', 'Herren', 11, 27), ('Herren II', 'Herren', 11, 28), ('Herren III', 'Herren', 11, 29), ('Alte Herren', 'Ü32', 11, 30)
+) as v(name, altersklasse, spielform, sortierung)
+where not exists (select 1 from public.tz_mannschaft);
