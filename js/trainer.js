@@ -1,7 +1,7 @@
 // Trainer-Bereich: Übersicht, Anwesenheit, Wochenplan, Kinder verwalten.
 import { demo, trainerSitzung, trainerLogin, trainerLogout, passwortVergessen, passwortSetzen } from './api.js';
 import { daten as td } from './trainer-daten.js';
-import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung } from './regeln.js';
+import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung, sonstigeInWoche } from './regeln.js';
 import { esc, $, frage, meldung } from './util.js';
 
 let el;
@@ -135,35 +135,65 @@ function wochenstandText({ kinderAnzahl, fertig, prozent, wocheIso, istAktuell }
 // ---------- Übersicht ----------
 async function uebersicht(inhalt) {
   const bis = plusTage(woche, 7);
-  const [kids, erl, trainings, p] = await Promise.all([
+  const [kids, erl, trainings, p, sonst] = await Promise.all([
     td.kinder(),
     td.erledigungen(woche, bis),
     td.trainings(woche, bis),
     ladePlan(woche),
+    td.sonstige(plusTage(woche, -56), plusTage(isoDatum(), 2)),
   ]);
   const zeilen = kids.map((k) => {
     const erledigt = erl.filter((e) => e.kind_id === k.id).map((e) => e.uebung_id);
     const verpasst = trainings.filter((t) => t.anwesenheit.some((a) => a.kind_id === k.id && !a.anwesend)).length;
-    return { k, erledigt: [...new Set(erledigt)], verpasst, r: berechneWoche({ basis: p.basis, verpasst, erledigt }) };
+    const sonstige = sonstigeInWoche(sonst, k.id, woche);
+    const eintraege = sonst.filter((x) => x.kind_id === k.id && x.datum >= woche && x.datum < bis);
+    return { k, erledigt: [...new Set(erledigt)], verpasst, eintraege, r: berechneWoche({ basis: p.basis, verpasst, erledigt, sonstige }) };
   });
   const fertig = zeilen.filter((z) => z.r.fertig).length;
+  const offen = sonst.filter((x) => x.status === 'offen');
+  const nameVon = Object.fromEntries(kids.map((k) => [k.id, k.name]));
   const summeIst = zeilen.reduce((a, z) => a + z.r.ist, 0);
   const summeSoll = zeilen.reduce((a, z) => a + z.r.soll, 0);
   const prozent = summeSoll ? Math.round((summeIst / summeSoll) * 100) : 0;
   inhalt.innerHTML = `
+    ${offen.length ? `<section class="karte pruefen">
+      <h2>📝 Andere Übungen prüfen <span class="zaehler">${offen.length}</span></h2>
+      <p class="klein">Von den Eltern eingetragen (ohne App trainiert). Anerkennen = zählt als Wochenaufgabe(n).</p>
+      <div class="liste">${offen.map((x) => `
+        <div class="sonstige-eintrag">
+          <div class="sonstige-kopf"><strong>${esc(nameVon[x.kind_id] || '?')}</strong><span class="sonstige-status">${esc(ausIso(x.datum).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' }))} · ${x.minuten} Min</span></div>
+          <p>${esc(x.text)}</p>
+          <div class="pruef-knoepfe">
+            <label class="klein">zählt als <select data-aufgaben="${x.id}">${[1, 2, 3, 4].map((n) => `<option value="${n}" ${n === Math.min(4, Math.max(1, Math.floor(x.minuten / 10))) ? 'selected' : ''}>${n} ${n === 1 ? 'Aufgabe' : 'Aufgaben'}</option>`).join('')}</select></label>
+            <button class="anw da" data-anerkennen="${x.id}">✓ Anerkennen</button>
+            <button class="anw" data-ablehnen="${x.id}">✗ Ablehnen</button>
+          </div>
+        </div>`).join('')}</div>
+    </section>` : ''}
     ${wochenWahl()}
     ${!p.eigener ? `<div class="hinweis">Automatischer Plan ${p.auto.nummer} von ${p.auto.anzahl} (wechselt jede Woche). Ändern unter „Wochenplan“.</div>` : ''}
     <section class="karte"><p class="zahl"><strong>${fertig}</strong> von ${kids.length} Kindern haben ihr Soll erfüllt</p>
     <div class="balken"><span style="width:${prozent}%"></span></div>
     <p class="klein">Team-Fortschritt: ${prozent} % · ${trainings.length} Training(s) eingetragen · Pflicht: ${p.basis.length} Einheiten · +2 je verpasstes Training</p>
     ${kids.length ? '<button class="knopf zweit" id="whatsapp">📋 Wochenstand für WhatsApp kopieren</button>' : ''}</section>
-    <div class="liste">${zeilen.map(({ k, erledigt, verpasst, r }) => `
+    <div class="liste">${zeilen.map(({ k, erledigt, verpasst, eintraege, r }) => `
       <details class="kind-zeile ${r.fertig ? 'fertig' : ''}">
         <summary><span class="name">${esc(k.name)}</span><span class="mini-balken"><span style="width:${r.soll ? (r.ist / r.soll) * 100 : 0}%"></span></span><span class="wert">${r.ist}/${r.soll}${r.fertig ? ' ✓' : ''}</span></summary>
         <p class="klein">${verpasst ? `Training verpasst: ${verpasst}× → ${r.extraSoll} Extra-Einheiten (${r.extraIst} erledigt)` : 'Kein Training verpasst'}</p>
         <p class="klein">Erledigt: ${erledigt.length ? erledigt.map((id) => esc(titel(id))).join(', ') : '–'}</p>
+        ${eintraege.length ? `<p class="klein">Andere Übungen: ${eintraege.map((x) => `${x.minuten} Min (${x.status === 'anerkannt' ? `✅ ${x.aufgaben}` : x.status === 'offen' ? '⏳' : '❌'}) – ${esc(x.text)}`).join(' · ')}</p>` : ''}
       </details>`).join('') || '<p>Noch keine Kinder angelegt.</p>'}</div>`;
   wochenWahlAktiv();
+  inhalt.querySelectorAll('[data-anerkennen]').forEach((b) => b.addEventListener('click', async () => {
+    const n = Number(inhalt.querySelector(`[data-aufgaben="${b.dataset.anerkennen}"]`).value);
+    try { await td.sonstigeSetzen(b.dataset.anerkennen, 'anerkannt', n); } catch (e) { return meldung(e.message); }
+    render();
+  }));
+  inhalt.querySelectorAll('[data-ablehnen]').forEach((b) => b.addEventListener('click', async () => {
+    if (!(await frage('Diesen Eintrag nicht anerkennen? Die Eltern sehen dann „nicht anerkannt“.', 'Nicht anerkennen', true))) return;
+    try { await td.sonstigeSetzen(b.dataset.ablehnen, 'abgelehnt', 0); } catch (e) { return meldung(e.message); }
+    render();
+  }));
   $('#whatsapp')?.addEventListener('click', async () => {
     const text = wochenstandText({ kinderAnzahl: kids.length, fertig, prozent, wocheIso: woche, istAktuell: woche === wocheVon() });
     let kopiert = false;
@@ -455,13 +485,13 @@ async function auswertungAnzeigen(inhalt) {
   const schnittVon = plusTage(schnittBis, -28); // letzte 4 abgeschlossene Wochen
   const von = awWoche < schnittVon ? awWoche : schnittVon;
   const bis = plusTage(awWoche > schnittBis ? awWoche : schnittBis, 7);
-  const [kids, erl, tr, plaene] = await Promise.all([td.kinder(), td.erledigungen(von, bis), td.trainings(von, bis), td.plaene(von, bis)]);
+  const [kids, erl, tr, plaene, sonst] = await Promise.all([td.kinder(), td.erledigungen(von, bis), td.trainings(von, bis), td.plaene(von, bis), td.sonstige(von, bis)]);
   const planFuer = (w) => {
     const eigen = plaene.filter((p) => p.woche === w && p.art === 'basis').map((p) => p.uebung_id);
     return { basis: eigen.length ? eigen : standardPlan(daten, w).basis };
   };
   const schnittWochen = [0, 1, 2, 3].map((n) => plusTage(schnittVon, 7 * n));
-  const zeilen = auswertung({ kinder: kids, erledigungen: erl, trainings: tr, woche: awWoche, schnittWochen, planFuer })
+  const zeilen = auswertung({ kinder: kids, erledigungen: erl, trainings: tr, woche: awWoche, schnittWochen, planFuer, sonstige: sonst })
     .sort((a, b) => b.prozent - a.prozent || a.name.localeCompare(b.name, 'de'));
   const trainingsWoche = tr.filter((t) => t.datum >= awWoche && t.datum < plusTage(awWoche, 7)).length;
   const aufgabenAnzahl = planFuer(awWoche).basis.length;

@@ -86,7 +86,7 @@ async function sendeWarteschlange() {
  */
 export async function ladeWoche(woche, standardWoche) {
   if (!online || !kindCode()) {
-    return { name: null, basis: standardWoche.basis, zusatz: standardWoche.zusatz, verpasst: 0, historie: lesen(LOKAL, []), offline: false, planVomTrainer: false };
+    return { name: null, basis: standardWoche.basis, zusatz: standardWoche.zusatz, verpasst: 0, historie: lesen(LOKAL, []), sonstige: [], offline: false, planVomTrainer: false };
   }
   let daten;
   let offline = false;
@@ -119,6 +119,7 @@ export async function ladeWoche(woche, standardWoche) {
     zusatz: planVomTrainer ? plan.filter((p) => p.art === 'zusatz').map((p) => p.uebung_id) : standardWoche.zusatz,
     verpasst: daten.verpasst || 0,
     historie,
+    sonstige: daten.sonstige || [],
     offline,
     planVomTrainer,
   };
@@ -168,4 +169,12 @@ export async function teamFortschritt(woche, basis) {
   } catch {
     return null;
   }
+}
+
+// „Andere Übungen“ ohne App – Eltern tragen ein, Trainer erkennt an (nur online)
+export async function sonstigeEintragen({ datum, minuten, text }) {
+  return rpc('kind_sonstige_eintragen', { p_code: kindCode(), p_datum: datum, p_minuten: minuten, p_text: text });
+}
+export async function sonstigeLoeschen(id) {
+  return rpc('kind_sonstige_loeschen', { p_code: kindCode(), p_id: id });
 }

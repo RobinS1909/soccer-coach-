@@ -299,3 +299,103 @@ grant execute on function public.team_fortschritt(text, date, text[]) to anon, a
 
 -- Schnittstelle neu laden, damit neue Funktionen sofort erreichbar sind
 notify pgrst, 'reload schema';
+
+-- =====================================================================
+-- Andere Übungen ohne App (von den Eltern eingetragen, vom Trainer anerkannt)
+-- Gespeichert: Tag, Dauer, Stichpunkte, Status, als wie viele Aufgaben anerkannt
+-- =====================================================================
+create table if not exists public.sonstige_uebung (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null references public.kind (id) on delete cascade,
+  datum date not null,
+  minuten integer not null check (minuten between 5 and 180),
+  text text not null check (char_length(btrim(text)) between 3 and 300),
+  status text not null default 'offen' check (status in ('offen', 'anerkannt', 'abgelehnt')),
+  aufgaben integer not null default 0 check (aufgaben between 0 and 4)
+);
+create index if not exists sonstige_kind_datum on public.sonstige_uebung (kind_id, datum);
+alter table public.sonstige_uebung enable row level security;
+drop policy if exists trainer_alles on public.sonstige_uebung;
+create policy trainer_alles on public.sonstige_uebung for all to authenticated using (public.ist_trainer()) with check (public.ist_trainer());
+revoke all on public.sonstige_uebung from anon;
+
+create or replace function public.kind_sonstige_eintragen(p_code text, p_datum date, p_minuten integer, p_text text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  k uuid := public.kind_per_code(p_code);
+  neu uuid;
+begin
+  if p_datum not between current_date - 7 and current_date + 1 then raise exception 'Datum ungültig' using errcode = 'P0001'; end if;
+  if (select count(*) from public.sonstige_uebung where kind_id = k and datum > current_date - 7) >= 10 then
+    raise exception 'Zu viele Einträge diese Woche' using errcode = 'P0001';
+  end if;
+  insert into public.sonstige_uebung (kind_id, datum, minuten, text) values (k, p_datum, p_minuten, btrim(p_text)) returning id into neu;
+  return neu;
+end $$;
+
+-- Eltern dürfen nur eigene, noch nicht geprüfte Einträge zurückziehen
+create or replace function public.kind_sonstige_loeschen(p_code text, p_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  delete from public.sonstige_uebung where id = p_id and kind_id = k and status = 'offen';
+  return found;
+end $$;
+
+create or replace function public.kind_daten(p_code text, p_woche date) returns json
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  return json_build_object(
+    'name', (select name from public.kind where id = k),
+    'plan', coalesce((select json_agg(json_build_object('uebung_id', uebung_id, 'art', art))
+                      from public.wochenplan where woche = p_woche), '[]'::json),
+    'verpasst', (select count(*) from public.anwesenheit a join public.training t on t.id = a.training_id
+                 where a.kind_id = k and not a.anwesend and t.datum >= p_woche and t.datum < p_woche + 7),
+    'historie', coalesce((select json_agg(json_build_object('uebung_id', uebung_id, 'datum', datum) order by datum)
+                          from public.erledigung where kind_id = k), '[]'::json),
+    'sonstige', coalesce((select json_agg(json_build_object('id', id, 'datum', datum, 'minuten', minuten, 'text', text, 'status', status, 'aufgaben', aufgaben) order by datum desc)
+                          from public.sonstige_uebung where kind_id = k and datum >= p_woche - 56), '[]'::json)
+  );
+end $$;
+
+-- Team-Fortschritt inkl. anerkannter anderer Übungen (füllen erst Pflicht, dann Extra)
+create or replace function public.team_fortschritt(p_code text, p_woche date, p_basis text[]) returns json
+language plpgsql security definer set search_path = public as $$
+declare
+  k uuid := public.kind_per_code(p_code);
+  b text[];
+begin
+  if p_basis is null or cardinality(p_basis) = 0 or cardinality(p_basis) > 30 then
+    raise exception 'Plan ungültig' using errcode = 'P0001';
+  end if;
+  select coalesce(array_agg(uebung_id), p_basis) into b from public.wochenplan where woche = p_woche and art = 'basis';
+  return (
+    with je as (
+      select
+        (select count(distinct e.uebung_id) from public.erledigung e
+          where e.kind_id = kd.id and e.datum >= p_woche and e.datum < p_woche + 7 and e.uebung_id = any (b)) as basis_ist,
+        (select count(distinct e.uebung_id) from public.erledigung e
+          where e.kind_id = kd.id and e.datum >= p_woche and e.datum < p_woche + 7 and not (e.uebung_id = any (b))) as extra_erledigt,
+        (select coalesce(sum(s.aufgaben), 0) from public.sonstige_uebung s
+          where s.kind_id = kd.id and s.status = 'anerkannt' and s.datum >= p_woche and s.datum < p_woche + 7) as sonstige,
+        2 * (select count(*) from public.anwesenheit a join public.training t on t.id = a.training_id
+          where a.kind_id = kd.id and not a.anwesend and t.datum >= p_woche and t.datum < p_woche + 7) as extra_soll
+      from public.kind kd
+    ), f as (
+      select *, least(sonstige, cardinality(b) - basis_ist) as fuellen from je
+    ), w as (
+      select basis_ist + fuellen + least(extra_erledigt + (sonstige - fuellen), extra_soll) as ist, cardinality(b) + extra_soll as soll from f
+    )
+    select json_build_object('kinder', count(*), 'fertig', count(*) filter (where soll > 0 and ist >= soll),
+      'ist', coalesce(sum(ist), 0), 'soll', coalesce(sum(soll), 0)) from w
+  );
+end $$;
+
+revoke execute on function public.kind_sonstige_eintragen(text, date, integer, text) from public;
+revoke execute on function public.kind_sonstige_loeschen(text, uuid) from public;
+grant execute on function public.kind_sonstige_eintragen(text, date, integer, text) to anon, authenticated;
+grant execute on function public.kind_sonstige_loeschen(text, uuid) to anon, authenticated;
+grant execute on function public.kind_daten(text, date) to anon, authenticated;
+grant select, insert, update, delete on public.sonstige_uebung to authenticated;
+notify pgrst, 'reload schema';

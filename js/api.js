@@ -114,6 +114,9 @@ export const db = {
       headers: { Prefer: upsert ? 'resolution=merge-duplicates,return=representation' : 'return=representation' },
     });
   },
+  async aendern(pfad, felder) {
+    return anfrage(`/rest/v1/${pfad}`, { method: 'PATCH', body: felder, token: await token(), headers: { Prefer: 'return=minimal' } });
+  },
   async loeschen(pfad) {
     return anfrage(`/rest/v1/${pfad}`, { method: 'DELETE', token: await token() });
   },

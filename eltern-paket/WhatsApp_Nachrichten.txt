@@ -96,6 +96,9 @@ Kurz bei Robin melden – wir erstellen einen neuen Code (der alte gilt dann nic
 *Geschwister – ein Handy oder Tablet für mehrere Kinder?*
 Kein Problem! Oben in der App auf *„👥 Weiteres Kind“* tippen und den Code des zweiten Kindes eingeben. Danach mit *„Kind wechseln“* hin und her – jedes Kind behält seinen eigenen Fortschritt.
 
+*Mein Kind darf nicht ans Handy – zählt Training trotzdem?*
+Ja! Unten in der Wochenansicht auf *„✏️ Andere Übung eintragen“* tippen: Tag, Dauer und kurz in Stichpunkten, was gemacht wurde (z. B. „40 Min. im Garten gekickt, Torschuss geübt“). Wir Trainer erkennen es an – dann zählt es für die Woche.
+
 *Die App zeigt nichts an / hängt?*
 App schließen und neu öffnen. Beim ersten Mal braucht sie Internet, danach gehen die Übungen auch offline.
 

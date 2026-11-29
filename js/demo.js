@@ -66,7 +66,24 @@ export async function demoRpc(name, a) {
       plan: db.wochenplan.filter((p) => p.woche === a.p_woche).map(({ uebung_id, art }) => ({ uebung_id, art })),
       verpasst: verpasst(db, k.id, a.p_woche),
       historie: db.erledigung.filter((e) => e.kind_id === k.id).map(({ uebung_id, datum }) => ({ uebung_id, datum })),
+      sonstige: (db.sonstige || []).filter((x) => x.kind_id === k.id).map(({ kind_id, ...rest }) => rest).sort((x, y) => y.datum.localeCompare(x.datum)),
     };
+  }
+  if (name === 'kind_sonstige_eintragen') {
+    const k = kindPerCode(db, a.p_code);
+    if (!a.p_text || a.p_text.trim().length < 3) throw fehler('Text zu kurz');
+    db.sonstige = db.sonstige || [];
+    const neu = { id: id(), kind_id: k.id, datum: a.p_datum, minuten: a.p_minuten, text: a.p_text.trim().slice(0, 300), status: 'offen', aufgaben: 0 };
+    db.sonstige.push(neu);
+    sichern(db);
+    return neu.id;
+  }
+  if (name === 'kind_sonstige_loeschen') {
+    const k = kindPerCode(db, a.p_code);
+    const vorher = (db.sonstige || []).length;
+    db.sonstige = (db.sonstige || []).filter((x) => !(x.id === a.p_id && x.kind_id === k.id && x.status === 'offen'));
+    sichern(db);
+    return db.sonstige.length < vorher;
   }
   if (name === 'kind_abhaken') {
     const k = kindPerCode(db, a.p_code);
@@ -90,7 +107,9 @@ export async function demoRpc(name, a) {
     for (const k of db.kinder) {
       const erl = new Set(db.erledigung.filter((e) => e.kind_id === k.id && inWoche(e.datum, a.p_woche)).map((e) => e.uebung_id));
       const extraSoll = 2 * verpasst(db, k.id, a.p_woche);
-      const i = basis.filter((id) => erl.has(id)).length + Math.min([...erl].filter((id) => !basis.includes(id)).length, extraSoll);
+      const anerk = (db.sonstige || []).filter((x) => x.kind_id === k.id && x.status === 'anerkannt' && inWoche(x.datum, a.p_woche)).reduce((n, x) => n + x.aufgaben, 0);
+      const b0 = basis.filter((id) => erl.has(id)).length; const f = Math.min(anerk, basis.length - b0);
+      const i = b0 + f + Math.min([...erl].filter((id) => !basis.includes(id)).length + anerk - f, extraSoll);
       const so = basis.length + extraSoll;
       ist += i; soll += so; if (so && i >= so) fertig++;
     }
@@ -162,9 +181,15 @@ export const demoTrainer = {
     db.trainer = db.trainer.filter((t) => t.email !== email);
     return 'ok';
   }),
+  sonstige: mitDb((db, von, bis) => (db.sonstige || []).filter((x) => x.datum >= von && x.datum < bis)),
+  sonstigeSetzen: mitDb((db, sid, status, aufgaben) => {
+    const x = (db.sonstige || []).find((e) => e.id === sid);
+    if (x) { x.status = status; x.aufgaben = aufgaben; }
+  }),
   kindLoeschen: mitDb((db, kid) => {
     db.kinder = db.kinder.filter((k) => k.id !== kid);
     db.erledigung = db.erledigung.filter((e) => e.kind_id !== kid);
     db.anwesenheit = db.anwesenheit.filter((a) => a.kind_id !== kid);
+    db.sonstige = (db.sonstige || []).filter((x) => x.kind_id !== kid);
   }),
 };

@@ -4,7 +4,7 @@ import { demoZuruecksetzen, DEMO_CODES } from './demo.js';
 import * as kind from './kind.js';
 import { ABZEICHEN, werteAus } from './abzeichen.js';
 import { skizzeSvg } from './skizze.js';
-import { wocheVon, inWoche, berechneWoche, wochenText, standardPlan } from './regeln.js';
+import { wocheVon, inWoche, berechneWoche, wochenText, standardPlan, isoDatum, plusTage, ausIso } from './regeln.js';
 import { zeigeTrainer } from './trainer.js';
 import { esc, $, frage as nachfrage, meldung } from './util.js';
 
@@ -91,6 +91,12 @@ async function ladeWoche() {
   return woche;
 }
 
+// Vom Trainer anerkannte „andere Übungen“ dieser Woche (Anzahl Aufgaben)
+function sonstigeAnerkannt() {
+  const w = wocheVon();
+  return (woche?.sonstige || []).filter((x) => x.status === 'anerkannt' && inWoche(x.datum, w)).reduce((a, x) => a + x.aufgaben, 0);
+}
+
 function erledigtDieseWoche() {
   const w = wocheVon();
   return woche.historie.filter((h) => inWoche(h.datum, w)).map((h) => h.uebung_id);
@@ -108,7 +114,7 @@ async function zeigeWoche() {
     throw e;
   }
   const erledigt = erledigtDieseWoche();
-  const r = berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt });
+  const r = berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt, sonstige: sonstigeAnerkannt() });
   const prozent = r.soll ? Math.round((r.ist / r.soll) * 100) : 0;
   const set = new Set(erledigt);
   const extraListe = woche.zusatz.filter((id) => !woche.basis.includes(id) && nachId[id]);
@@ -135,11 +141,79 @@ async function zeigeWoche() {
     ${extraListe.length ? `<h2>${woche.verpasst > 0 ? 'Extra-Einheiten (Pflicht für dich)' : 'Extra-Einheiten für Profis'}</h2>
     ${woche.verpasst > 0 ? '' : '<p class="klein">Freiwillig – wer mehr macht, wird besser!</p>'}
     <div class="liste">${extraListe.map((id) => uebungsKarte(nachId[id], set.has(id))).join('')}</div>` : ''}
+    ${online && kind.kindCode() ? sonstigeBereich() : ''}
     <a class="knopf zweit" href="#/alle">Alle Übungen ansehen</a>
     ${!online ? `<p class="klein mitte">Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>` : ''}
   `;
   zeigeTeam(woche.basis);
   $('#kind-wechsel')?.addEventListener('click', zeigeKindWechsel);
+  $('#sonstige-neu')?.addEventListener('click', zeigeSonstigeFormular);
+  document.querySelectorAll('[data-sonstige-weg]').forEach((b) => b.addEventListener('click', async () => {
+    if (!(await nachfrage('Diesen Eintrag zurückziehen?', 'Zurückziehen', true))) return;
+    try { await kind.sonstigeLoeschen(b.dataset.sonstigeWeg); } catch (e) { return meldung(e.message); }
+    woche = null;
+    zeigeWoche();
+  }));
+}
+
+// ---------------- Andere Übungen ohne Handy (Eltern tragen ein, Trainer erkennt an) ----------------
+const STATUS = { offen: '⏳ wartet auf Trainer', anerkannt: '✅ anerkannt', abgelehnt: '❌ nicht anerkannt' };
+const tagText = (iso) => ausIso(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+function sonstigeBereich() {
+  const w = wocheVon();
+  const liste = (woche.sonstige || []).filter((x) => inWoche(x.datum, w) || x.status === 'offen');
+  return `
+    <h2>Andere Übungen (ohne Handy)</h2>
+    <p class="klein">Ohne App trainiert – z. B. draußen gekickt? Dann tragen die Eltern hier kurz ein, was gemacht wurde. Der Trainer schaut es sich an und erkennt es an – dann zählt es für die Woche.</p>
+    ${liste.length ? `<div class="liste">${liste.map((x) => `
+      <div class="sonstige-eintrag ${x.status}">
+        <div class="sonstige-kopf"><strong>${esc(tagText(x.datum))} · ${x.minuten} Min</strong><span class="sonstige-status">${STATUS[x.status]}${x.status === 'anerkannt' ? ` · zählt ${x.aufgaben === 1 ? 'als 1 Aufgabe' : `als ${x.aufgaben} Aufgaben`}` : ''}</span></div>
+        <p>${esc(x.text)}</p>
+        ${x.status === 'offen' ? `<button class="link rot" data-sonstige-weg="${esc(x.id)}">Zurückziehen</button>` : ''}
+      </div>`).join('')}</div>` : ''}
+    <button class="knopf zweit" id="sonstige-neu">✏️ Andere Übung eintragen</button>`;
+}
+
+function zeigeSonstigeFormular() {
+  const heute = isoDatum();
+  const tage = Array.from({ length: 7 }, (_, i) => plusTage(heute, -i));
+  const div = document.createElement('div');
+  div.className = 'feier';
+  div.innerHTML = `<div class="feier-box sonstige-form" role="dialog" aria-modal="true" aria-label="Andere Übung eintragen">
+      <h2>Andere Übung eintragen</h2>
+      <p class="klein">Für die Eltern: Bitte kurz in Stichpunkten, was gemacht wurde. Keine Namen oder persönlichen Angaben.</p>
+      <form id="sonstige-form">
+        <label>Wann?<select id="s-tag">${tage.map((t, i) => `<option value="${t}">${i === 0 ? 'Heute' : i === 1 ? 'Gestern' : esc(tagText(t))}</option>`).join('')}</select></label>
+        <label>Wie lange?<select id="s-min">${[10, 15, 20, 30, 40, 45, 60, 90, 120].map((m) => `<option value="${m}" ${m === 30 ? 'selected' : ''}>${m} Minuten</option>`).join('')}</select></label>
+        <label>Was wurde gemacht?<textarea id="s-text" rows="4" maxlength="300" required placeholder="z. B. im Garten gekickt, Torschuss geübt, Wandpässe, mit Papa 1 gegen 1"></textarea></label>
+        <p class="klein" id="s-zaehler">0 / 300 Zeichen</p>
+        <p class="fehler" id="s-fehler"></p>
+        <button class="knopf" type="submit">Eintragen</button>
+        <button class="knopf zweit" type="button" id="s-abbrechen">Abbrechen</button>
+      </form>
+    </div>`;
+  document.body.appendChild(div);
+  const zu = () => div.remove();
+  $('#s-abbrechen', div).addEventListener('click', zu);
+  $('#s-text', div).addEventListener('input', (ev) => { $('#s-zaehler', div).textContent = `${ev.target.value.length} / 300 Zeichen`; });
+  $('#sonstige-form', div).addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const text = $('#s-text', div).value.trim();
+    if (text.length < 3) return ($('#s-fehler', div).textContent = 'Bitte kurz beschreiben, was gemacht wurde.');
+    const knopf = $('button[type=submit]', div);
+    knopf.disabled = true;
+    try {
+      await kind.sonstigeEintragen({ datum: $('#s-tag', div).value, minuten: Number($('#s-min', div).value), text });
+    } catch (e) {
+      knopf.disabled = false;
+      return ($('#s-fehler', div).textContent = e.status ? (e.message.includes('Zu viele') ? 'Diese Woche sind schon genug Einträge da.' : 'Das hat nicht geklappt. Bitte prüfen und nochmal versuchen.') : 'Keine Internetverbindung – bitte später nochmal versuchen.');
+    }
+    zu();
+    woche = null;
+    await zeigeWoche();
+    meldung('Eingetragen! 👍 Der Trainer schaut es sich an. Sobald er es anerkennt, zählt es für die Woche.');
+  });
 }
 
 // Team-Balken: wie viel hat die ganze U10 diese Woche geschafft? (ohne Namen)
@@ -348,7 +422,7 @@ async function abschliessen(u, quizPerfekt = false) {
   if (quizPerfekt) er.quizPerfekt = true;
   await ladeWoche().catch(() => {});
   if (woche) {
-    const r = berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt: erledigtDieseWoche() });
+    const r = berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt: erledigtDieseWoche(), sonstige: sonstigeAnerkannt() });
     if (r.fertig) er.wocheFertig = true;
   }
   kind.erfolgeSpeichern(er);
@@ -364,7 +438,7 @@ function aktuelleAbzeichen() {
 
 function feiern(neueAbzeichen) {
   const sprueche = ['Super gemacht!', 'Stark!', 'Weltklasse!', 'Klasse Einsatz!', 'Bärenstark!'];
-  const r = woche ? berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt: erledigtDieseWoche() }) : null;
+  const r = woche ? berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt: erledigtDieseWoche(), sonstige: sonstigeAnerkannt() }) : null;
   const abz = neueAbzeichen.map((id) => ABZEICHEN.find((a) => a.id === id));
   const div = document.createElement('div');
   div.className = 'feier';
@@ -523,7 +597,7 @@ function zeigeInfo() {
       <a class="knopf zweit" href="#/qr">📱 QR-Code zur App zeigen</a>
       <h2>Datenschutz in Kürze</h2>
       <ul>
-        <li>Wir speichern nur: Vorname/Spitzname, erledigte Einheiten mit Datum und die Anwesenheit beim Training.</li>
+        <li>Wir speichern nur: Vorname/Spitzname, erledigte Einheiten mit Datum, die Anwesenheit beim Training und freiwillig eingetragene andere Übungen (Tag, Dauer, Stichpunkte).</li>
         <li>Keine E-Mail, kein Geburtsdatum, keine Fotos.</li>
         <li>Kein Tracking, keine Werbung, keine Analyse-Tools.</li>
         <li>Server in der EU. Kinder sehen nur ihre eigenen Daten.</li>

@@ -49,11 +49,14 @@ export const EXTRA_PRO_FEHLTRAINING = 2;
  * erledigt: Liste der in dieser Woche erledigten Übungs-IDs (Duplikate egal).
  * Extra-Einheiten: jede erledigte Übung, die keine Pflicht-Übung ist.
  */
-export function berechneWoche({ basis, verpasst, erledigt }) {
+// sonstige: vom Trainer anerkannte „andere Übungen“ (Anzahl Aufgaben) – füllen erst Pflicht, dann Extra
+export function berechneWoche({ basis, verpasst, erledigt, sonstige = 0 }) {
   const set = new Set(erledigt);
-  const basisIst = basis.filter((id) => set.has(id)).length;
+  const basisApp = basis.filter((id) => set.has(id)).length;
+  const fuellen = Math.min(sonstige, basis.length - basisApp);
+  const basisIst = basisApp + fuellen;
   const extraSoll = verpasst * EXTRA_PRO_FEHLTRAINING;
-  const extraErledigt = [...set].filter((id) => !basis.includes(id)).length;
+  const extraErledigt = [...set].filter((id) => !basis.includes(id)).length + (sonstige - fuellen);
   const extraIst = Math.min(extraErledigt, extraSoll);
   const soll = basis.length + extraSoll;
   const ist = basisIst + extraIst;
@@ -72,9 +75,9 @@ export function standardPlan(daten, wocheIso) {
  * Training vor Ort = 20 %, jede Pflicht-Aufgabe = 80 % / Anzahl Pflicht-Aufgaben (bei 4 Aufgaben je 20 %).
  * Gibt es in der Woche kein eingetragenes Training, zählen nur die Aufgaben (dann je 25 %).
  */
-export function wochenPunkte({ basis, erledigt, trainingsDa, trainingsGesamt }) {
+export function wochenPunkte({ basis, erledigt, trainingsDa, trainingsGesamt, sonstige = 0 }) {
   const set = new Set(erledigt);
-  const aufgaben = basis.filter((id) => set.has(id)).length;
+  const aufgaben = Math.min(basis.filter((id) => set.has(id)).length + sonstige, basis.length);
   const anteilAufgaben = basis.length ? aufgaben / basis.length : 0;
   const prozent = trainingsGesamt
     ? Math.round(20 * (trainingsDa / trainingsGesamt) + 80 * anteilAufgaben)
@@ -87,15 +90,20 @@ export function wochenPunkte({ basis, erledigt, trainingsDa, trainingsGesamt }) 
  * erledigungen: [{kind_id, uebung_id, datum}], trainings: [{datum, anwesenheit:[{kind_id, anwesend}]}]
  * Wochen vor der ersten Aktivität eines Kindes zählen nicht mit (später angelegte Kinder).
  */
-export function auswertung({ kinder, erledigungen, trainings, woche, schnittWochen, planFuer }) {
+// sonstige: anerkannte andere Übungen [{kind_id, datum, aufgaben}]
+export function sonstigeInWoche(liste, kindId, w) {
+  return liste.filter((s) => s.kind_id === kindId && s.status === 'anerkannt' && inWoche(s.datum, w)).reduce((a, s) => a + s.aufgaben, 0);
+}
+
+export function auswertung({ kinder, erledigungen, trainings, woche, schnittWochen, planFuer, sonstige = [] }) {
   const montag = (iso) => wocheVon(ausIso(iso));
   return kinder.map((k) => {
     const meine = erledigungen.filter((e) => e.kind_id === k.id);
     const anw = trainings.flatMap((t) => t.anwesenheit.filter((a) => a.kind_id === k.id).map((a) => ({ datum: t.datum, da: a.anwesend })));
-    const ersteAktiv = [...meine.map((e) => montag(e.datum)), ...anw.map((a) => montag(a.datum))].sort()[0] || null;
+    const ersteAktiv = [...meine.map((e) => montag(e.datum)), ...anw.map((a) => montag(a.datum)), ...sonstige.filter((x) => x.kind_id === k.id).map((x) => montag(x.datum))].sort()[0] || null;
     const punkte = (w) => {
       const tr = anw.filter((a) => inWoche(a.datum, w));
-      return wochenPunkte({ basis: planFuer(w).basis, erledigt: meine.filter((e) => inWoche(e.datum, w)).map((e) => e.uebung_id), trainingsDa: tr.filter((a) => a.da).length, trainingsGesamt: tr.length });
+      return wochenPunkte({ basis: planFuer(w).basis, erledigt: meine.filter((e) => inWoche(e.datum, w)).map((e) => e.uebung_id), trainingsDa: tr.filter((a) => a.da).length, trainingsGesamt: tr.length, sonstige: sonstigeInWoche(sonstige, k.id, w) });
     };
     const diese = punkte(woche);
     const gezaehlt = ersteAktiv ? schnittWochen.filter((w) => w >= ersteAktiv) : [];
