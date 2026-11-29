@@ -286,3 +286,13 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .qr-adresse { font-size: 1.5rem; font-weight: 900; color: var(--gelb); margin-top: 14px; overflow-wrap: anywhere; }
 @media (min-width: 700px) { main:has(.qr-seite) { max-width: 1000px; } }
 .kopfzeile > div { display: flex; gap: 4px; align-items: center; }
+
+/* Kind wechseln */
+.held-kopf { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.held-kopf h1 { margin-bottom: 0; min-width: 0; overflow-wrap: anywhere; }
+.kind-wechsel { flex: none; font: inherit; font-size: .9rem; font-weight: 700; color: var(--gelb); background: transparent; border: 1.5px solid var(--gelb); border-radius: 999px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+.kind-auswahl .liste { margin: 10px 0 4px; text-align: left; }
+.kind-option { display: flex; align-items: center; gap: 8px; background: var(--flaeche-2); border: 1px solid var(--linie); border-radius: 12px; padding: 4px 6px 4px 4px; }
+.kind-option.aktiv { border-color: var(--gelb); }
+.kind-name { flex: 1; text-align: left; font: inherit; font-weight: 800; font-size: 1.1rem; color: var(--weiss); background: none; border: 0; padding: 12px 10px; min-height: 52px; cursor: pointer; }
+.kind-option.aktiv .kind-name { color: var(--gelb); }
