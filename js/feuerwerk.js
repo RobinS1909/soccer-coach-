@@ -15,7 +15,7 @@ export function grosseFeier({ name = '', abzeichen = [] } = {}) {
       <span class="popper links" aria-hidden="true">🎉</span>
       <span class="popper rechts" aria-hidden="true">🎉</span>
       <div class="gf-box" role="dialog" aria-modal="true" aria-label="Wochenziel geschafft">
-        <div class="gf-pokal" aria-hidden="true">🏆</div>
+        <picture class="gf-rudi"><source media="(prefers-reduced-motion: reduce)" srcset="icons/rudi.png"><source srcset="icons/rudi.webp" type="image/webp"><img src="icons/rudi.gif" alt="Unser Maskottchen zeigt Daumen hoch" width="180" height="180"></picture>
         <h1>Wochenziel geschafft!</h1>
         <p>${name ? `${esc(name)}, du` : 'Du'} hast alle Aufgaben dieser Woche erledigt. Weltklasse! ⚽</p>
         ${abzeichen.map((a) => `<div class="neues-abzeichen"><span>${a.icon}</span><div><strong>Neues Abzeichen!</strong><br>${esc(a.name)}</div></div>`).join('')}
