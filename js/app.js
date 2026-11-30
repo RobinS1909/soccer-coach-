@@ -466,7 +466,7 @@ function feiern(neueAbzeichen) {
   const div = document.createElement('div');
   div.className = 'feier';
   div.innerHTML = `<div class="feier-box">
-      <div class="gross-icon hupf">🎉</div>
+      <picture class="rudi-klein"><source media="(prefers-reduced-motion: reduce)" srcset="icons/rudi.png"><source srcset="icons/rudi.webp" type="image/webp"><img src="icons/rudi.gif" alt="Unser Maskottchen zeigt Daumen hoch" width="130" height="130"></picture>
       <h1>${sprueche[Math.floor(Math.random() * sprueche.length)]}</h1>
       ${r ? `<p>${r.fertig ? 'Dein Wochen-Soll ist komplett! 🏆' : `Noch ${r.soll - r.ist} ${r.soll - r.ist === 1 ? 'Einheit' : 'Einheiten'} diese Woche.`}</p>` : ''}
       ${abz.map((a) => `<div class="neues-abzeichen"><span>${a.icon}</span><div><strong>Neues Abzeichen!</strong><br>${esc(a.name)}</div></div>`).join('')}
