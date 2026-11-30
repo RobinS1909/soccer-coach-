@@ -358,3 +358,15 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .rudi-klein img { width: 130px; height: 130px; display: block; margin: 0 auto; animation: gf-rudi .6s cubic-bezier(.2, 1.7, .4, 1) both; }
 @keyframes gf-rudi { from { transform: scale(0) rotate(-20deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .gf-rudi img, .rudi-klein img { animation: none; } }
+
+/* Emojis rund ums Maskottchen */
+.rudi-buehne { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.rudi-buehne .rudi-klein { margin: 0; }
+.emoji-hupf { font-size: 2.6rem; line-height: 1; animation: emoji-rein .6s cubic-bezier(.2, 1.8, .4, 1) .25s both, emoji-hupf 1s ease-in-out .9s 3; }
+.emoji-hupf.links { transform-origin: bottom right; }
+.emoji-hupf.rechts { animation-delay: .4s, 1.05s; }
+.emoji-reihe { display: flex; justify-content: center; gap: 8px; font-size: 2rem; line-height: 1; margin: 2px 0 10px; }
+.emoji-reihe span { display: inline-block; animation: emoji-rein .55s cubic-bezier(.2, 1.8, .4, 1) both, emoji-hupf 1s ease-in-out 1.4s 3; }
+@keyframes emoji-rein { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+@keyframes emoji-hupf { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-10px) rotate(-10deg); } 60% { transform: translateY(0) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .emoji-hupf, .emoji-reihe span { animation: none; } }
