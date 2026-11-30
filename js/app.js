@@ -7,12 +7,14 @@ import { skizzeSvg } from './skizze.js';
 import { wocheVon, inWoche, berechneWoche, wochenText, standardPlan, isoDatum, plusTage, ausIso } from './regeln.js';
 import { zeigeTrainer } from './trainer.js';
 import { esc, $, frage as nachfrage, meldung } from './util.js';
+import { grosseFeier } from './feuerwerk.js';
 
 const app = document.getElementById('app');
 
 let daten; // Inhalt von uebungen.json
 let nachId = {};
 let woche = null; // geladene Wochendaten des Kindes
+let wartendeAbzeichen = []; // neue Abzeichen, die in der großen Feier gezeigt werden
 
 // ---------------- Start ----------------
 async function start() {
@@ -146,6 +148,19 @@ async function zeigeWoche() {
     ${!online ? `<p class="klein mitte">Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>` : ''}
   `;
   zeigeTeam(woche.basis);
+  // Große Feier: einmal pro Woche, sobald das Wochenziel erreicht ist
+  if (r.fertig && (!online || kind.kindCode())) {
+    const er = kind.erfolge();
+    const w = wocheVon();
+    if (!(er.gefeiert || []).includes(w)) {
+      er.gefeiert = [...(er.gefeiert || []).slice(-10), w];
+      er.wocheFertig = true;
+      kind.erfolgeSpeichern(er);
+      const abz = wartendeAbzeichen.map((id) => ABZEICHEN.find((a) => a.id === id)).filter(Boolean);
+      wartendeAbzeichen = [];
+      grosseFeier({ name: woche.name, abzeichen: abz });
+    }
+  }
   $('#kind-wechsel')?.addEventListener('click', zeigeKindWechsel);
   $('#sonstige-neu')?.addEventListener('click', zeigeSonstigeFormular);
   document.querySelectorAll('[data-sonstige-weg]').forEach((b) => b.addEventListener('click', async () => {
@@ -427,6 +442,14 @@ async function abschliessen(u, quizPerfekt = false) {
   }
   kind.erfolgeSpeichern(er);
   const neu = aktuelleAbzeichen().filter((id) => !vorher.includes(id));
+  // Wochenziel gerade erreicht und noch nicht gefeiert → direkt die große Feier auf der Wochenseite
+  const r = woche ? berechneWoche({ basis: woche.basis, verpasst: woche.verpasst, erledigt: erledigtDieseWoche(), sonstige: sonstigeAnerkannt() }) : null;
+  if (r?.fertig && !(er.gefeiert || []).includes(wocheVon())) {
+    wartendeAbzeichen = neu;
+    if (location.hash === '#/' || location.hash === '') zeigeWoche();
+    else location.hash = '#/';
+    return;
+  }
   feiern(neu);
 }
 
