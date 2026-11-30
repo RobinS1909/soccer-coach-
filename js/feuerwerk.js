@@ -17,6 +17,7 @@ export function grosseFeier({ name = '', abzeichen = [] } = {}) {
       <div class="gf-box" role="dialog" aria-modal="true" aria-label="Wochenziel geschafft">
         <picture class="gf-rudi"><source media="(prefers-reduced-motion: reduce)" srcset="icons/rudi.png"><source srcset="icons/rudi.webp" type="image/webp"><img src="icons/rudi.gif" alt="Unser Maskottchen zeigt Daumen hoch" width="180" height="180"></picture>
         <h1>Wochenziel geschafft!</h1>
+        <div class="emoji-reihe" aria-hidden="true">${['🎉', '🏆', '⚽', '🥳', '🔥'].map((e, i) => `<span style="animation-delay:${0.5 + i * 0.15}s">${e}</span>`).join('')}</div>
         <p>${name ? `${esc(name)}, du` : 'Du'} hast alle Aufgaben dieser Woche erledigt. Weltklasse! ⚽</p>
         ${abzeichen.map((a) => `<div class="neues-abzeichen"><span>${a.icon}</span><div><strong>Neues Abzeichen!</strong><br>${esc(a.name)}</div></div>`).join('')}
         <button class="knopf">Juhu! 🎉</button>
