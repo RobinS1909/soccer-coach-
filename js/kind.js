@@ -14,6 +14,11 @@ const erfolgeKey = (code) => `sc_erfolge_${code || 'geraet'}`;
 
 export const kindCode = () => lesen(CODE, null);
 
+// Nur ein unbekannter Code ist ein „echter“ Fehler. Server-Störungen (5xx) oder fehlendes Internet
+// dürfen niemals dazu führen, dass ein Kind abgemeldet wird oder Häkchen verloren gehen.
+export const istCodeFehler = (e) => e?.status === 400 && /Code unbekannt/i.test(e.message || '');
+const spaeterNochmal = (e) => !e?.status || e.status >= 500 || e.status === 408 || e.status === 429;
+
 // Umstellung von älteren Versionen (nur ein Kind pro Gerät)
 (function umstellen() {
   const code = lesen(CODE, null);
@@ -74,7 +79,7 @@ async function sendeWarteschlange() {
     try {
       await rpc(a.typ === 'weg' ? 'kind_zuruecknehmen' : 'kind_abhaken', a.args);
     } catch (e) {
-      if (!e.status) rest.push(a); // nur bei fehlender Verbindung erneut versuchen
+      if (spaeterNochmal(e)) rest.push(a); // bei fehlender Verbindung oder Server-Störung später erneut
     }
   }
   schreiben(WARTESCHLANGE, rest);
@@ -96,7 +101,7 @@ export async function ladeWoche(woche, standardWoche) {
     schreiben(cacheKey(kindCode()), daten);
     merken(kindCode(), daten.name);
   } catch (e) {
-    if (e.status) {
+    if (istCodeFehler(e)) {
       // Code ungültig (z. B. Kind gelöscht oder neuer Code)
       abmelden();
       throw e;
@@ -137,7 +142,7 @@ export async function abhaken(uebungId) {
   try {
     await rpc('kind_abhaken', args);
   } catch (e) {
-    if (e.status) throw e;
+    if (!spaeterNochmal(e)) throw e;
     schreiben(WARTESCHLANGE, [...lesen(WARTESCHLANGE, []), { typ: 'neu', args }]);
   }
 }
@@ -152,7 +157,7 @@ export async function zuruecknehmen(uebungId) {
   try {
     await rpc('kind_zuruecknehmen', args);
   } catch (e) {
-    if (e.status) throw e;
+    if (!spaeterNochmal(e)) throw e;
     schreiben(WARTESCHLANGE, [...lesen(WARTESCHLANGE, []), { typ: 'weg', args }]);
   }
 }
