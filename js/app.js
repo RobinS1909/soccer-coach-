@@ -36,6 +36,17 @@ async function start() {
     meldung(`Der Link aus der E-Mail funktioniert nicht (mehr): ${p.get('error_description')}. Bitte unter „Passwort vergessen?“ einen neuen anfordern.`);
   }
   window.addEventListener('hashchange', route);
+  // Sicherheitsnetz: Fehler in Knöpfen nie stumm verschlucken, sondern verständlich melden
+  window.addEventListener('unhandledrejection', (ev) => {
+    ev.preventDefault();
+    const e = ev.reason || {};
+    if (e.status === 401 || /als Trainer anmelden/.test(e.message || '')) {
+      meldung('Bitte als Trainer neu anmelden.');
+      location.hash = '#/trainer';
+      return;
+    }
+    meldung(`Das hat nicht geklappt: ${e.message || 'Unbekannter Fehler'}`);
+  });
   // iPhone: Nach dem Schließen der Tastatur rutscht die Menüleiste manchmal an die falsche Stelle.
   // Ein kurzes „Nachscrollen“ bringt sie zurück an den unteren Rand.
   document.addEventListener('focusout', (ev) => {
@@ -112,7 +123,7 @@ async function zeigeWoche() {
   try {
     await ladeWoche();
   } catch (e) {
-    if (e.status) return zeigeCodeEingabe('Dein Code passt nicht mehr. Frag deinen Trainer nach einem neuen.');
+    if (kind.istCodeFehler(e)) return zeigeCodeEingabe('Dein Code passt nicht mehr. Frag deinen Trainer nach einem neuen.');
     throw e;
   }
   const erledigt = erledigtDieseWoche();
@@ -334,7 +345,7 @@ function zeigeCodeEingabe(meldung = '', weiteres = false) {
       await kind.anmelden($('#code').value);
       zeigeWoche();
     } catch (e) {
-      $('#fehler').textContent = e.status ? 'Dieser Code passt nicht. Schau nochmal genau hin!' : e.message;
+      $('#fehler').textContent = kind.istCodeFehler(e) ? 'Dieser Code passt nicht. Schau nochmal genau hin!' : e.message;
       knopf.disabled = false;
     }
   });
@@ -380,9 +391,16 @@ async function zeigeUebung(u) {
         : !u.quiz ? `<button class="knopf" id="fertig">Geschafft! ✓</button>` : ''}
     </div>`;
 
-  $('#fertig')?.addEventListener('click', () => abschliessen(u));
+  $('#fertig')?.addEventListener('click', (ev) => {
+    ev.currentTarget.disabled = true; // kein doppeltes Abhaken bei schnellem Doppel-Tipp
+    abschliessen(u).finally(() => { if (ev.target.isConnected) ev.target.disabled = false; });
+  });
   $('#rueck')?.addEventListener('click', async () => {
-    await kind.zuruecknehmen(u.id);
+    try {
+      await kind.zuruecknehmen(u.id);
+    } catch (e) {
+      return meldung(`Das hat nicht geklappt: ${e.message}`);
+    }
     woche = null;
     zeigeUebung(u);
   });
@@ -537,7 +555,10 @@ function zeigeQuiz(u) {
         ${darfAbhaken ? `<button class="knopf" id="fertig">Einheit abschließen ✓</button>` : ''}
         <a class="knopf zweit" href="#/quiz/${esc(u.id)}" id="nochmal">Nochmal spielen</a>
       </section>`;
-    $('#fertig')?.addEventListener('click', () => abschliessen(u, perfekt));
+    $('#fertig')?.addEventListener('click', (ev) => {
+      ev.currentTarget.disabled = true;
+      abschliessen(u, perfekt).finally(() => { if (ev.target.isConnected) ev.target.disabled = false; });
+    });
     $('#nochmal').addEventListener('click', (ev) => {
       ev.preventDefault();
       nr = 0;

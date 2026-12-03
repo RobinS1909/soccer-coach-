@@ -4,6 +4,13 @@ import { daten as td } from './trainer-daten.js';
 import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung, sonstigeInWoche } from './regeln.js';
 import { esc, $, frage, meldung } from './util.js';
 
+// Knopf sperren, solange die Anfrage läuft – verhindert doppeltes Anlegen bei Doppel-Tipp
+async function gesperrt(knopf, fn) {
+  if (!knopf || knopf.disabled) return;
+  knopf.disabled = true;
+  try { return await fn(); } finally { if (knopf.isConnected) knopf.disabled = false; }
+}
+
 let el;
 let daten;
 let tab = 'uebersicht';
@@ -186,7 +193,7 @@ async function uebersicht(inhalt) {
   wochenWahlAktiv();
   inhalt.querySelectorAll('[data-anerkennen]').forEach((b) => b.addEventListener('click', async () => {
     const n = Number(inhalt.querySelector(`[data-aufgaben="${b.dataset.anerkennen}"]`).value);
-    try { await td.sonstigeSetzen(b.dataset.anerkennen, 'anerkannt', n); } catch (e) { return meldung(e.message); }
+    try { await gesperrt(b, () => td.sonstigeSetzen(b.dataset.anerkennen, 'anerkannt', n)); } catch (e) { return meldung(e.message); }
     render();
   }));
   inhalt.querySelectorAll('[data-ablehnen]').forEach((b) => b.addEventListener('click', async () => {
@@ -242,17 +249,17 @@ async function anwesenheit(inhalt) {
   $('#tag-vor').addEventListener('click', () => { tag = plusTage(tag, -1); render(); });
   $('#tag-nach').addEventListener('click', () => { tag = plusTage(tag, 1); render(); });
   $('#tag-heute')?.addEventListener('click', () => { tag = isoDatum(); render(); });
-  $('#anlegen')?.addEventListener('click', async () => {
+  $('#anlegen')?.addEventListener('click', (ev) => gesperrt(ev.currentTarget, async () => {
     await td.trainingAnlegen(tag);
     // Alle zunächst als „da“ eintragen – dann nur noch die Fehlenden antippen
     const [neu] = await td.trainings(tag, plusTage(tag, 1));
     if (neu && kids.length) await td.anwesenheitSetzen(kids.map((k) => ({ training_id: neu.id, kind_id: k.id, anwesend: true })));
     render();
-  });
-  $('#alleda')?.addEventListener('click', async () => {
+  }));
+  $('#alleda')?.addEventListener('click', (ev) => gesperrt(ev.currentTarget, async () => {
     await td.anwesenheitSetzen(kids.map((k) => ({ training_id: t.id, kind_id: k.id, anwesend: true })));
     render();
-  });
+  }));
   inhalt.querySelectorAll('.anw').forEach((b) => b.addEventListener('click', async () => {
     const zeile = b.parentElement;
     zeile.querySelectorAll('.anw').forEach((x) => x.classList.remove('da', 'weg'));
@@ -336,8 +343,8 @@ async function kinder(inhalt) {
     const name = $('#name').value.trim();
     if (!name) return;
     if (!$('#einwilligung').checked) return meldung('Bitte erst bestätigen, dass die Einwilligung der Eltern vorliegt.');
-    const r = await td.kindAnlegen(name);
-    zeigeCode(name, r.code);
+    const r = await gesperrt($('#neu button'), () => td.kindAnlegen(name));
+    if (r) zeigeCode(name, r.code);
   });
   const namenListe = () => [...new Set($('#namen').value.split('\n').map((n) => n.trim().slice(0, 30)).filter(Boolean))];
   $('#namen').addEventListener('input', () => { const n = namenListe().length; $('#anzahl').textContent = `${n} ${n === 1 ? 'Kind' : 'Kinder'}`; });
@@ -449,7 +456,8 @@ async function team(inhalt) {
   $('#frei').addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const email = $('#frei-mail').value.trim();
-    const r = await td.trainerFreischalten(email);
+    const r = await gesperrt($('#frei button'), () => td.trainerFreischalten(email));
+    if (!r) return;
     if (r === 'ok') await meldung(`${email} ist jetzt Trainer. Schick ihr/ihm die App-Adresse, die E-Mail und das Startpasswort – und bitte darum, unter „Team“ ein eigenes Passwort festzulegen.`);
     else if (r === 'schon') await meldung(`${email} ist bereits Trainer.`);
     else await meldung(`Zu ${email} gibt es noch kein Konto. Bitte zuerst in Supabase unter Authentication → Users → Add user anlegen (Schreibweise genau gleich).`);

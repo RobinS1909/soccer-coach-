@@ -370,3 +370,18 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 @keyframes emoji-rein { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
 @keyframes emoji-hupf { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-10px) rotate(-10deg); } 60% { transform: translateY(0) rotate(8deg); } }
 @media (prefers-reduced-motion: reduce) { .emoji-hupf, .emoji-reihe span { animation: none; } }
+
+/* Fenster & Feiern: auf kleinen Bildschirmen scrollbar, Knopf immer erreichbar */
+.feier, .grosse-feier { overflow-y: auto; -webkit-overflow-scrolling: touch; place-items: safe center; }
+.feier-box, .gf-box { margin-block: auto; }
+.grosse-feier { padding-top: calc(70px + env(safe-area-inset-top, 0px)); padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 700px) {
+  .gf-rudi img { width: 120px; height: 120px; margin-top: -50px; }
+  .grosse-feier { padding-top: calc(50px + env(safe-area-inset-top, 0px)); }
+  .gf-box { padding: 18px 16px; }
+  .gf-box h1 { font-size: 1.5rem; }
+  .emoji-reihe { font-size: 1.5rem; margin-bottom: 6px; }
+  .rudi-klein img { width: 96px; height: 96px; }
+  .popper { font-size: 3rem; }
+}
+.popper, .grosse-feier canvas { pointer-events: none; }
