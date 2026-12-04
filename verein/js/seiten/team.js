@@ -3,6 +3,7 @@ import { liste, eins, speichere, speichereViele, entferne } from '../daten.js';
 import { esc, formular, hinweis, leer, fehlerZeigen, euro } from '../ui.js';
 import { heute, plusTage, datumZahl, datumKurz, uhr } from '../zeit.js';
 import { kader, termine, name, spieler, abwesenheitAm, kassenstand, ABWESENHEIT, KASSENART } from '../logik.js';
+import { benachrichtigen } from './push.js';
 
 // ---------- Abwesenheiten ----------
 export function abwesenheiten(el, ctx, nurEigene = false) {
@@ -36,6 +37,8 @@ export function abwesenheiten(el, ctx, nurEigene = false) {
         if (w.bis < w.von) w.bis = w.von;
         await speichere('tz_abwesenheit', { ...(alt || {}), ...w, mannschaft_id: ctx.team.id });
         hinweis('Eingetragen');
+        // Eltern melden eine (neue) Abwesenheit → Trainerteam informieren
+        if (!ctx.trainer && !alt) await benachrichtigen(ctx, { art: 'absage', titel: `✕ Abwesend: ${spieler(w.spieler_id)?.vorname || ''}`, text: `${datumZahl(w.von)}${w.bis !== w.von ? ' – ' + datumZahl(w.bis) : ''} · ${ABWESENHEIT[w.art]}${w.text ? ': ' + w.text : ''}`, url: '#/team/abwesenheiten', spieler_ids: [w.spieler_id] });
       }
       ctx.neu();
     } catch (f) { fehlerZeigen(f); }

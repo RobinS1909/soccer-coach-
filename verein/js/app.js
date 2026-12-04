@@ -16,6 +16,7 @@ import * as anmeldung from './seiten/anmeldung.js';
 import * as akte from './seiten/akte.js';
 import * as kommunikation from './seiten/kommunikation.js';
 import * as orga from './seiten/orga.js';
+import * as push from './seiten/push.js';
 
 const SEITEN = {
   'uebersicht/start': uebersicht.start,
@@ -27,7 +28,7 @@ const SEITEN = {
   'team/aufgaben': orga.aufgaben, 'team/dokumente': akte.dokumenteSeite, 'team/material': team.material, 'team/kasse': team.kasse,
   'scouting/watchlist': verein.watchlist, 'scouting/berichte': verein.berichte,
   'verein/mannschaften': verein.mannschaften, 'verein/trainerteam': verein.trainerteam, 'verein/benutzer': verein.benutzer, 'verein/datenschutz': orga.anfragenVerein, 'verein/einstellungen': verein.einstellungen,
-  'profil/konto': verein.konto, 'profil/mein-kind': erlaubnis.meinKind, 'profil/kalender': orga.kalenderAbo, 'profil/datenschutz': orga.datenschutz, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
+  'profil/konto': verein.konto, 'profil/mein-kind': erlaubnis.meinKind, 'profil/kalender': orga.kalenderAbo, 'profil/benachrichtigungen': push.einstellungenSeite, 'profil/datenschutz': orga.datenschutz, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
 };
 
 const merke = (k, v) => { try { if (v !== undefined) localStorage.setItem('tz-' + k, v); return localStorage.getItem('tz-' + k); } catch { return v ?? null; } };
@@ -272,4 +273,5 @@ window.addEventListener('hashchange', () => {
   else if (location.hash.startsWith('#/einladung/')) einladungSeite(location.hash.split('/')[2]);
   else if (location.hash.startsWith('#/anmeldung/')) anmeldungsformular(location.hash.split('/')[2]);
 });
+push.registrieren();
 starten();

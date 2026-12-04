@@ -6,6 +6,7 @@ import { kader, termine, naechster, status, name, kurzname, kassenstand, ABWESEN
 import { icon } from '../icons.js';
 import * as zusage from './zusage.js';
 import * as kommunikation from './kommunikation.js';
+import * as push from './push.js';
 import { offeneAufgaben } from './orga.js';
 import { ablaufStatus } from './akte.js';
 import { erlaubnis } from '../logik.js';
@@ -105,6 +106,7 @@ export function start(el, ctx) {
   const nt = naechster(ctx.team.id, 'training');
   const ns = naechster(ctx.team.id, 'spiel');
   el.innerHTML = `
+    ${push.hinweisKarte()}
     ${kommunikation.neueKarte(ctx)}
     <div class="raster">${terminKarte(nt, 'Nächstes Training', ctx)}${terminKarte(ns, 'Nächstes Spiel', ctx)}</div>
     ${ctx.trainer ? '' : meinKind(ctx)}
@@ -112,6 +114,7 @@ export function start(el, ctx) {
     <div class="raster">${kalender(ctx)}${ctx.trainer ? anwesenheit(nt, ctx) : ''}</div>`;
   el.onclick = async (e) => {
     if (await zusage.klick(e, ctx)) return;
+    if (push.hinweisKlick(e)) return;
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'erinnern') return zusage.erinnern(liste('tz_termin', { id: b.dataset.t })[0], ctx);
     if (b.dataset.a === 'mz' || b.dataset.a === 'mv') {

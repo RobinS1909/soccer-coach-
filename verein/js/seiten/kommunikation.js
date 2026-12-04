@@ -3,6 +3,7 @@ import { liste, eins, speichere, entferne, gelesenMarkieren } from '../daten.js'
 import { esc, formular, hinweis, leer, fehlerZeigen, teilen, bestaetigen } from '../ui.js';
 import { heute, plusTage, datumKurz, datumLang, uhr } from '../zeit.js';
 import { kader, termine, name, kurzname, spieler } from '../logik.js';
+import { benachrichtigen } from './push.js';
 
 const zeitpunkt = (s) => new Date(s).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 export const nachrichten = (teamId) => liste('tz_nachricht', { mannschaft_id: teamId }).sort((a, b) => String(b.erstellt_am).localeCompare(String(a.erstellt_am)));
@@ -52,7 +53,9 @@ export function mitteilungen(el, ctx) {
         if (!w) return;
         const neu = await speichere('tz_nachricht', { ...w, mannschaft_id: ctx.team.id, von: ctx.ich?.name || 'Trainerteam', erstellt_am: new Date().toISOString() });
         await gelesenMarkieren(neu, ctx.ich).catch(() => {});
-        hinweis('Mitteilung veröffentlicht'); ctx.neu();
+        hinweis('Mitteilung veröffentlicht');
+        await benachrichtigen(ctx, { art: 'mitteilung', titel: `${w.wichtig ? '❗ ' : '📣 '}${ctx.team.name}: ${w.titel}`, text: w.text, url: '#/team/mitteilungen', tag: `mitteilung-${neu.id}` });
+        ctx.neu();
       }
     } catch (f) { fehlerZeigen(f); }
   };

@@ -348,6 +348,19 @@ create table if not exists public.tz_anfrage (
   erledigt_am timestamptz
 );
 
+-- ---------- Push-Benachrichtigungen (Web Push, ohne WhatsApp/Meta) ----------
+-- Ein Eintrag pro Gerät/Browser. einstellungen: {"mitteilungen":true,"termine":true,"erinnerungen":true,"rueckmeldungen":true}
+create table if not exists public.tz_push (
+  endpoint text primary key check (char_length(endpoint) < 1000 and endpoint like 'https://%'),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  p256dh text not null check (char_length(p256dh) < 200),
+  auth text not null check (char_length(auth) < 100),
+  geraet text not null default '' check (char_length(geraet) < 120),
+  einstellungen jsonb not null default '{}',
+  erstellt_am timestamptz not null default now()
+);
+create index if not exists tz_push_user on public.tz_push (user_id);
+
 -- ---------- Rechte-Funktionen ----------
 create or replace function public.tz_vereinsweit() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -387,7 +400,7 @@ begin
   foreach t in array array['tz_mannschaft','tz_mitglied','tz_spieler','tz_kontakt','tz_termin','tz_teilnahme','tz_abwesenheit',
                            'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung',
                            'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung','tz_anmeldung',
-                           'tz_dokument','tz_ziel','tz_aufgabe','tz_nachricht','tz_gelesen','tz_fahrt','tz_mitfahrt','tz_kalender','tz_anfrage'] loop
+                           'tz_dokument','tz_ziel','tz_aufgabe','tz_nachricht','tz_gelesen','tz_fahrt','tz_mitfahrt','tz_kalender','tz_anfrage','tz_push'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -505,6 +518,9 @@ do $$ begin
   perform public.tz_policy('tz_anfrage', 'lesen', 'select', 'user_id = auth.uid() or public.tz_vereinsweit()');
   perform public.tz_policy('tz_anfrage', 'neu', 'insert', '', 'user_id = auth.uid()');
   perform public.tz_policy('tz_anfrage', 'aendern', 'update', 'public.tz_vereinsweit()');
+
+  -- Push-Abos: nur die eigenen Geräte
+  perform public.tz_policy('tz_push', 'alles', 'all', 'user_id = auth.uid()');
 end $$;
 
 -- ---------- Wer kommt? (Zu-/Absagen der Mannschaft ohne Gründe) ----------
@@ -597,6 +613,20 @@ revoke execute on function public.tz_anmeldung_formular(text), public.tz_anmeldu
   public.tz_anmeldung_nachreichen(text, text, date, text) from public;
 grant execute on function public.tz_anmeldung_formular(text), public.tz_anmeldung_absenden(text, jsonb, text, text, date, text),
   public.tz_anmeldung_nachreichen(text, text, date, text) to anon, authenticated;
+
+-- ---------- Push-Abo speichern (übernimmt das Gerät, falls es vorher einem anderen Konto gehörte) ----------
+create or replace function public.tz_push_abo(p_endpoint text, p_p256dh text, p_auth text, p_geraet text, p_einstellungen jsonb) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'Bitte anmelden' using errcode = '42501'; end if;
+  insert into public.tz_push (endpoint, user_id, p256dh, auth, geraet, einstellungen)
+  values (p_endpoint, auth.uid(), p_p256dh, p_auth, left(coalesce(p_geraet, ''), 119), coalesce(p_einstellungen, '{}'))
+  on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth,
+    geraet = excluded.geraet, einstellungen = excluded.einstellungen;
+  return true;
+end $$;
+revoke execute on function public.tz_push_abo(text, text, text, text, jsonb) from public, anon;
+grant execute on function public.tz_push_abo(text, text, text, text, jsonb) to authenticated;
 
 -- ---------- Mannschaften des SV Soltau (Vorschlag, jederzeit änderbar) ----------
 insert into public.tz_mannschaft (name, altersklasse, spielform, sortierung)

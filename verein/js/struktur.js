@@ -95,6 +95,7 @@ export const BEREICHE = [
       { id: 'konto', titel: 'Mein Konto' },
       { id: 'mein-kind', titel: 'Passfoto & Spielerlaubnis', rollen: ['spieler'] },
       { id: 'meine-abwesenheiten', titel: 'Abwesenheiten', rollen: ['spieler'] },
+      { id: 'benachrichtigungen', titel: 'Benachrichtigungen' },
       { id: 'kalender', titel: 'Kalender-Abo' },
       { id: 'datenschutz', titel: 'Datenschutz' },
       { id: 'dateien', titel: 'Unterlagen' },

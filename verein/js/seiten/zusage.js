@@ -4,7 +4,9 @@
 import { speichere, entferne } from '../daten.js';
 import { esc, formular, hinweis, fehlerZeigen, teilen } from '../ui.js';
 import { datumLang, datumKurz, uhr } from '../zeit.js';
-import { status, rueckmeldung, rueckmeldeStand, fristVorbei, kurzname, ABWESENHEIT, ANTWORT } from '../logik.js';
+import { status, rueckmeldung, rueckmeldeStand, fristVorbei, kurzname, spieler, ABWESENHEIT, ANTWORT } from '../logik.js';
+import { eins } from '../daten.js';
+import { benachrichtigen } from './push.js';
 
 const GRUENDE = Object.entries(ABWESENHEIT).filter(([k]) => !['sperre', 'unentschuldigt'].includes(k));
 const terminName = (t) => (t.art === 'spiel' ? `Spiel gegen ${t.gegner}` : t.titel && t.titel !== 'Training' ? `Training (${t.titel})` : 'Training');
@@ -49,6 +51,12 @@ export async function klick(e, ctx) {
     }
     await speichere('tz_rueckmeldung', { termin_id: t.id, spieler_id: b.dataset.s, mannschaft_id: ctx.team.id, antwort: w, ...extra, geaendert_am: new Date().toISOString() });
     hinweis({ zu: 'Zugesagt', ab: 'Abgesagt – der Trainer sieht es sofort', unsicher: 'Als unsicher gemeldet' }[w]);
+    // Kurzfristige Absage durch Eltern/Spieler → Trainerteam per Push informieren
+    if (w === 'ab' && !ctx.trainer) {
+      const termin = eins('tz_termin', { id: t.id });
+      const s = spieler(b.dataset.s);
+      if (termin && s) await benachrichtigen(ctx, { art: 'absage', titel: `✕ Absage: ${s.vorname}`, text: `${terminName(termin)} am ${datumKurz(termin.datum)} – ${ABWESENHEIT[extra.grund] || 'abgesagt'}${extra.kommentar ? ': ' + extra.kommentar : ''}`, url: termin.art === 'spiel' ? `#/spiele/vorbereitung/${termin.id}` : `#/training/einheit/${termin.id}`, spieler_ids: [s.id], tag: `absage-${termin.id}-${s.id}` });
+    }
     ctx.neu();
   } catch (f) { fehlerZeigen(f); }
   return true;
@@ -79,10 +87,12 @@ export function trainerKarte(t, ctx) {
   </section>`;
 }
 
-export function erinnern(t, ctx) {
+// Erinnerung: zuerst Push an die Familien ohne Rückmeldung, danach auf Wunsch zusätzlich in die WhatsApp-Gruppe
+export async function erinnern(t, ctx) {
   const z = rueckmeldeStand(t, ctx.team.id);
+  await benachrichtigen(ctx, { art: 'erinnerung', titel: `⚽ ${ctx.team.name}: Bitte zu- oder absagen`, text: `${terminName(t)} am ${datumLang(t.datum)} um ${uhr(t.beginn)} Uhr – noch keine Rückmeldung.`, url: '#/uebersicht', spieler_ids: z.offen.map((s) => s.id), tag: `erinnerung-${t.id}` });
   const text = `⚽ ${ctx.team.name}: Bitte zu- oder absagen für ${terminName(t)} am ${datumLang(t.datum)} um ${uhr(t.beginn)} Uhr.\nNoch offen: ${z.offen.map(kurzname).join(', ')}`;
-  teilen('Erinnerung schicken', text, `${location.origin}${location.pathname}#/uebersicht`);
+  teilen('Zusätzlich in die WhatsApp-Gruppe?', text, `${location.origin}${location.pathname}#/uebersicht`);
 }
 
 export const kurzStatus = (t, s) => {

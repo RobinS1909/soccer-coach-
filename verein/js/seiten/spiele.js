@@ -6,6 +6,7 @@ import { kader, termine, status, name, kurzname, spieler } from '../logik.js';
 import { terminFelder, leererTermin } from './training.js';
 import { icon } from '../icons.js';
 import * as zusage from './zusage.js';
+import { benachrichtigen } from './push.js';
 
 // Formationen: Positionen als [Kürzel, x %, y %] – y = 0 ist das eigene Tor (unten)
 export const FORMATIONEN = {
@@ -131,7 +132,14 @@ export function vorbereitung(el, ctx) {
 
   el.onchange = async (e) => {
     if (e.target.name !== 'freigabe') return;
-    try { await speichere('tz_termin', { ...t, freigabe: e.target.value }); hinweis('Freigabe gespeichert'); ctx.neu(); } catch (f) { fehlerZeigen(f); }
+    try {
+      await speichere('tz_termin', { ...t, freigabe: e.target.value });
+      hinweis('Freigabe gespeichert');
+      if (e.target.value !== 'treffpunkt' && e.target.value !== t.freigabe) {
+        await benachrichtigen(ctx, { art: 'aufstellung', titel: `⚽ ${ctx.team.name}: ${e.target.value === 'startelf' ? 'Startelf' : 'Kader'} für ${datumKurz(t.datum)} ist da`, text: `${titel(t)} · Treffpunkt ${t.treffpunkt ? uhr(t.treffpunkt) + ' Uhr' : 'folgt'}`, url: `#/spiele/vorbereitung/${t.id}`, tag: `aufstellung-${t.id}` });
+      }
+      ctx.neu();
+    } catch (f) { fehlerZeigen(f); }
   };
   el.onclick = async (e) => {
     if (await zusage.klick(e, ctx)) return;
@@ -139,17 +147,26 @@ export function vorbereitung(el, ctx) {
     if (b.dataset.a === 'erinnern') return zusage.erinnern(t, ctx);
     try {
       if (b.dataset.a === 'notiz') { await speichere('tz_termin', { ...t, notiz: el.querySelector('.notiz').value }); return hinweis('Gespeichert'); }
-      if (b.dataset.a === 'absagen') { await speichere('tz_termin', { ...t, abgesagt: !t.abgesagt }); return ctx.neu(); }
+      if (b.dataset.a === 'absagen') {
+        await speichere('tz_termin', { ...t, abgesagt: !t.abgesagt });
+        await benachrichtigen(ctx, { art: 'termin', titel: `⚽ ${ctx.team.name}: Spiel ${t.abgesagt ? 'findet doch statt' : 'abgesagt'}`, text: `${titel(t)} · ${datumLang(t.datum)}, ${uhr(t.beginn)} Uhr`, url: `#/spiele/vorbereitung/${t.id}`, tag: `termin-${t.id}` });
+        return ctx.neu();
+      }
       if (b.dataset.a === 'teilen') {
         let text = `⚽ ${ctx.team.name}: ${titel(t)}\n${datumLang(t.datum)}, Anstoß ${uhr(t.beginn)} Uhr\nTreffpunkt: ${t.treffpunkt ? uhr(t.treffpunkt) + ' Uhr' : 'folgt'}, ${t.ort || ''}`;
         if (freigabe !== 'treffpunkt') text += `\n\nKader: ${imKader.map(kurzname).join(', ')}`;
         return teilen('Spielinfo teilen', text, `${location.origin}${location.pathname}#/spiele/vorbereitung/${t.id}`);
       }
       if (b.dataset.a === 'bearbeiten') {
-        const w = await formular('Spiel bearbeiten', terminFelder('spiel'), { ...t, heim: String(t.heim) }, { loeschen: true });
+        const w = await formular('Spiel bearbeiten', [...terminFelder('spiel'), { name: 'push', label: '🔔 Mannschaft über Änderungen von Datum, Zeit, Treffpunkt oder Ort benachrichtigen', typ: 'haken' }], { ...t, heim: String(t.heim), push: true }, { loeschen: true });
         if (!w) return;
         if (w._loeschen) { await entferne('tz_termin', t); location.hash = '#/spiele/spielplan'; return; }
-        await speichere('tz_termin', { ...t, ...w, heim: w.heim !== 'false' }); hinweis('Gespeichert'); ctx.neu();
+        const { push, ...rest } = w;
+        const neu = { ...t, ...rest, heim: rest.heim !== 'false' };
+        await speichere('tz_termin', neu); hinweis('Gespeichert');
+        const geaendert = neu.datum !== t.datum || uhr(neu.beginn) !== uhr(t.beginn) || uhr(neu.treffpunkt) !== uhr(t.treffpunkt) || (neu.ort || '') !== (t.ort || '');
+        if (push && geaendert) await benachrichtigen(ctx, { art: 'termin', titel: `⚽ ${ctx.team.name}: Spiel geändert`, text: `${titel(neu)} · ${datumLang(neu.datum)}, Anstoß ${uhr(neu.beginn)} Uhr${neu.treffpunkt ? ', Treffpunkt ' + uhr(neu.treffpunkt) + ' Uhr' : ''}`, url: `#/spiele/vorbereitung/${t.id}`, tag: `termin-${t.id}` });
+        ctx.neu();
       }
     } catch (f) { fehlerZeigen(f); }
   };

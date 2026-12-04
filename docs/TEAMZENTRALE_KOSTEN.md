@@ -70,6 +70,11 @@ Es gibt zwei kostenlose Wege:
 Die Supabase Edge Function ist in beiden Tarifen enthalten: 500.000 Aufrufe im Monat im Gratis-Tarif, 2 Mio. im Pro-Tarif.
 Der Verein braucht ein paar hundert im Jahr. Verschickt wird über dasselbe Vereinspostfach wie oben.
 
+## Push-Benachrichtigungen: 0 €
+
+Web Push läuft über die Benachrichtigungsdienste von Google, Apple und Mozilla, die die Browser ohnehin nutzen.
+Pro Nachricht fallen keine Kosten an, anders als bei der WhatsApp-Business-Schnittstelle.
+
 ## Hosting und Domain: 0 €
 
 - **GitHub Pages:** wie bisher, unter `training.svsoltau.de/verein/`.

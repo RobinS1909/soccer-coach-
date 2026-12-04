@@ -185,6 +185,30 @@ export async function kalenderLink(neu = false) {
   return `${BASIS}/functions/v1/kalender?t=${k.token}`;
 }
 
+// ---------- Push-Benachrichtigungen ----------
+// Benachrichtigung über die Edge Function "push" senden. Demo: nichts senden, nur zählen.
+export async function pushSenden(nachricht) {
+  if (!online) return { demo: true };
+  return anfrage('/functions/v1/push', { method: 'POST', body: nachricht });
+}
+export async function pushAboSpeichern(abo, geraet, einstellungen) {
+  const j = abo.toJSON();
+  if (!online) return true;
+  return anfrage('/rest/v1/rpc/tz_push_abo', { method: 'POST', body: { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_geraet: geraet, p_einstellungen: einstellungen } });
+}
+export async function pushAboLoeschen(endpoint) {
+  if (!online) return true;
+  return anfrage(`/rest/v1/tz_push?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: 'DELETE' });
+}
+export async function pushGeraete() {
+  if (!online) return [];
+  return anfrage('/rest/v1/tz_push?select=endpoint,geraet,einstellungen,erstellt_am&order=erstellt_am.desc');
+}
+export async function pushEinstellungenSpeichern(endpoint, einstellungen) {
+  if (!online) return true;
+  return anfrage(`/rest/v1/tz_push?endpoint=eq.${encodeURIComponent(endpoint)}`, { method: 'PATCH', body: { einstellungen } });
+}
+
 // Datenschutzanfragen
 export async function anfragen() {
   if (!online) return liste('tz_anfrage');

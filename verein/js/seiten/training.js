@@ -6,6 +6,7 @@ import { kader, termine, naechster, status, beteiligung, name, STATUS } from '..
 import { GRUNDSTOCK, SCHWERPUNKTE } from '../grundstock.js';
 import { icon } from '../icons.js';
 import * as zusage from './zusage.js';
+import { benachrichtigen } from './push.js';
 
 let woche = montag(heute());
 let belegWoche = montag(heute());
@@ -165,7 +166,12 @@ export function einheit(el, ctx) {
       }
       if (a === 'reset') { await entferne('tz_teilnahme', { termin_id: t.id, spieler_id: b.dataset.s }); return ctx.neu(); }
       if (a === 'drucken') return window.print();
-      if (a === 'absagen') { await speichere('tz_termin', { ...t, abgesagt: !t.abgesagt }); hinweis(t.abgesagt ? 'Training findet wieder statt' : 'Training abgesagt'); return ctx.neu(); }
+      if (a === 'absagen') {
+        await speichere('tz_termin', { ...t, abgesagt: !t.abgesagt });
+        hinweis(t.abgesagt ? 'Training findet wieder statt' : 'Training abgesagt');
+        await benachrichtigen(ctx, { art: 'termin', titel: `⚽ ${ctx.team.name}: Training ${t.abgesagt ? 'findet doch statt' : 'abgesagt'}`, text: `${datumLang(t.datum)}, ${zeitText(t)}${t.abgesagt ? ' · ' + (t.ort || '') : ''}`, url: `#/training/einheit/${t.id}`, tag: `termin-${t.id}` });
+        return ctx.neu();
+      }
       if (a === 'notiz') { await speichere('tz_termin', { ...t, notiz: el.querySelector('.notiz').value }); return hinweis('Gespeichert'); }
       if (['hoch', 'runter', 'weg'].includes(a)) {
         const l = [...t.ablauf]; const i = Number(b.dataset.i);
@@ -186,7 +192,8 @@ export function einheit(el, ctx) {
       }
       if (a === 'bearbeiten') {
         const w = await formular('Training bearbeiten', [...terminFelder('training'),
-          ...(t.serie ? [{ name: 'alle', label: 'Uhrzeit und Ort auch für alle folgenden Trainings dieser Serie übernehmen', typ: 'haken' }] : [])], t, { loeschen: true });
+          ...(t.serie ? [{ name: 'alle', label: 'Uhrzeit und Ort auch für alle folgenden Trainings dieser Serie übernehmen', typ: 'haken' }] : []),
+          { name: 'push', label: '🔔 Mannschaft über Änderungen von Datum, Zeit oder Ort benachrichtigen', typ: 'haken' }], { ...t, push: true }, { loeschen: true });
         if (!w) return;
         const folgende = t.serie ? termine(ctx.team.id, 'training').filter((x) => x.serie === t.serie && x.datum > t.datum) : [];
         if (w._loeschen) {
@@ -194,10 +201,16 @@ export function einheit(el, ctx) {
           for (const x of [t, ...(auchFolgende ? folgende : [])]) await entferne('tz_termin', x);
           hinweis('Gelöscht'); location.hash = '#/training/kalender'; return;
         }
-        const { alle, ...rest } = w;
+        const { alle, push, ...rest } = w;
         await speichere('tz_termin', { ...t, ...rest });
         if (alle && folgende.length) await speichereViele('tz_termin', folgende.map((x) => ({ ...x, beginn: rest.beginn, ende: rest.ende, ort: rest.ort })));
-        hinweis('Gespeichert'); ctx.neu();
+        hinweis('Gespeichert');
+        const geaendert = rest.datum !== t.datum || uhr(rest.beginn) !== uhr(t.beginn) || uhr(rest.ende) !== uhr(t.ende) || (rest.ort || '') !== (t.ort || '');
+        if (push && geaendert) {
+          const neu = { ...t, ...rest };
+          await benachrichtigen(ctx, { art: 'termin', titel: `⚽ ${ctx.team.name}: Training geändert${alle && folgende.length ? ' (ab sofort)' : ''}`, text: `${datumLang(neu.datum)}, ${zeitText(neu)} · ${neu.ort || 'Ort offen'}`, url: `#/training/einheit/${t.id}`, tag: `termin-${t.id}` });
+        }
+        ctx.neu();
       }
     } catch (f) { fehlerZeigen(f); }
   };

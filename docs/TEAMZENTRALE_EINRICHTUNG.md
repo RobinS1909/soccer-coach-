@@ -54,6 +54,43 @@ npx supabase functions deploy kalender --no-verify-jwt
 ```
 Danach erzeugt jedes Mitglied unter Profil → Kalender-Abo seinen persönlichen Link.
 
+## 2d. Push-Benachrichtigungen (statt automatischer WhatsApp-Nachrichten)
+
+Die App schickt Benachrichtigungen direkt aufs Handy: bei neuen Mitteilungen, abgesagten oder geänderten
+Terminen und freigegebenem Kader, als Erinnerung zum Zu- oder Absagen und bei Absagen an den Trainer.
+Das kostet nichts, läuft ohne WhatsApp oder Meta und funktioniert auf Android und iPhone. Auf dem iPhone
+muss die App dafür auf dem Home-Bildschirm liegen.
+
+1. **Schlüsselpaar erzeugen** (einmalig, am PC):
+   ```
+   npx web-push generate-vapid-keys
+   ```
+2. Den **öffentlichen** Schlüssel in `verein/config.js` bei `PUSH_PUBLIC_KEY` eintragen.
+3. Den **privaten** Schlüssel nur in Supabase hinterlegen, **nie** ins Repository:
+   ```
+   npx supabase secrets set VAPID_PUBLIC_KEY=<öffentlich> VAPID_PRIVATE_KEY=<privat> \
+     VAPID_SUBJECT=mailto:info@svsoltau.de CRON_SECRET=<langes Zufallswort>
+   npx supabase functions deploy push --no-verify-jwt
+   ```
+   Die Funktion prüft das Login selbst:
+   - Nur das Trainerteam darf an die Mannschaft senden.
+   - Eltern dürfen nur eine Absage an die Trainer schicken.
+4. **Automatische Erinnerung am Vortag** (optional, empfohlen). Im SQL Editor ausführen, `<PROJEKT>` und
+   `<CRON_SECRET>` ersetzen; vorher unter Database → Extensions „pg_cron“ und „pg_net“ aktivieren:
+   ```sql
+   select cron.schedule('tz-erinnerung', '0 17 * * *', $$
+     select net.http_post(
+       url := 'https://<PROJEKT>.supabase.co/functions/v1/push',
+       headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<CRON_SECRET>'),
+       body := '{"art":"auto-erinnerung"}'::jsonb)
+   $$);
+   ```
+   Täglich um 17 Uhr (UTC, im Winter 18 Uhr deutscher Zeit) bekommen alle Familien eine Erinnerung,
+   die für einen Termin am nächsten Tag noch nicht zu- oder abgesagt haben.
+5. Jede/r schaltet die Benachrichtigungen selbst ein unter **Profil → Benachrichtigungen** und wählt dort, welche Arten kommen sollen.
+
+Die WhatsApp-Knöpfe zum Teilen in eure Gruppen bleiben zusätzlich bestehen.
+
 ## 3. Teamzentrale einschalten
 
 In `verein/config.js` änderst du `ONLINE = false` in `ONLINE = true`. Das geht auch direkt auf GitHub am Handy.

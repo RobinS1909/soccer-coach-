@@ -79,6 +79,15 @@ Navigation, Reiter und Rollen-Filter werden daraus erzeugt.
 - **Kalender-Abo:** persönlicher Link für iPhone, Google oder Outlook (Edge Function `kalender`).
 - **Datenschutzanfragen** (Auskunft, Berichtigung, Löschung) im Profil. Die Vereinsleitung bearbeitet sie mit Monatsfrist.
 
+**Push-Benachrichtigungen (Profil → Benachrichtigungen):** Web Push ohne WhatsApp oder Meta. Bei folgenden Ereignissen geht eine Benachrichtigung raus:
+- neue Mitteilung
+- Training oder Spiel abgesagt, wieder angesetzt oder in Datum, Zeit oder Ort geändert
+- Kader bzw. Startelf freigegeben
+- Erinnerung an Familien ohne Rückmeldung: per Knopf oder automatisch am Vortag
+- Absage oder Abwesenheit durch Eltern, an das Trainerteam
+
+Jede Person wählt selbst, welche Arten sie bekommt. Die Edge Function `push` prüft Login und Rolle.
+
 **Neuanmeldung (Spieler → Neuanmeldung):** Der Trainer bestätigt am Handy mit seinem Zugang, dass ein Platz frei ist. Name und Zeitpunkt werden gespeichert. Danach füllt er das Mitgliedsformular selbst aus oder schickt den Eltern einen Link; die Eltern brauchen kein Konto. Das Formular enthält Mitglied, Erziehungsberechtigte, Vereinswechsel, Erklärungen, Unterschrift per Finger sowie Passfoto und Geburtsurkunde. Foto und Urkunde lassen sich auch später über denselben Link nachreichen. Die App schickt den Antrag mit Anhängen an info@svsoltau.de, eine Nachreichung als eigene Mail. Zum Schluss übernimmt der Trainer das Kind mit einem Knopf in den Kader, mit Kontakt, Passfoto und offenem Haken „Geschäftsstelle“.
 
 **Zu- und Absagen (wie SpielerPlus):** Eltern/Spieler sagen in der Übersicht, beim Training und beim Spiel für ihr Kind zu, ab (mit Grund) oder „unsicher“. Das Trainerteam sieht den Stand (✓ / ? / ✕ / keine Antwort), kann per WhatsApp an Offene erinnern, und Absagen zählen automatisch als „Fehlt“. Je Mannschaft gibt es eine Rückmeldefrist (Stunden vor Beginn). Absagegründe sehen nur Trainerteam und die eigene Familie.

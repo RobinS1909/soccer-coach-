@@ -553,3 +553,24 @@ button.kasten { cursor: pointer; font: inherit; font-weight: 800; }
 .saeulen.breit div { min-width: 26px; }
 .saeulen.breit b { font-size: .62rem; }
 .saeulen.breit small { font-size: .62rem; white-space: nowrap; }
+
+/* ---------- Push-Benachrichtigungen ---------- */
+.push-hinweis { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; border: 2px solid var(--text); }
+.push-hinweis > div:first-child { display: flex; flex-direction: column; min-width: 0; flex: 1 1 240px; }
+.push-hinweis small { color: var(--grau); }
+.push-hinweis .aktionen { margin: 0; }
+.schalter-liste { list-style: none; padding: 0; margin: 0 0 10px; }
+.schalter-liste li { padding: 10px 0; border-bottom: 1px solid var(--linie); }
+.schalter-liste li:last-child { border-bottom: 0; }
+.schalter { display: flex; align-items: center; gap: 12px; cursor: pointer; }
+.schalter input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.schalter > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.schalter small { color: var(--grau); }
+.regler-knopf { flex: none; width: 46px; height: 28px; border-radius: 999px; border: 2px solid var(--text); position: relative; background: var(--grund); transition: background .15s; }
+.regler-knopf::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); transition: transform .15s; }
+.schalter input:checked + .regler-knopf { background: var(--text); }
+.schalter input:checked + .regler-knopf::after { transform: translateX(18px); background: var(--grund); }
+.schalter input:focus-visible + .regler-knopf { outline: 2px solid var(--text); outline-offset: 2px; }
+.schalter input:disabled + .regler-knopf { opacity: .4; }
+.schritte-liste { margin: 6px 0 12px; padding-left: 22px; display: grid; gap: 6px; }
+@media (prefers-reduced-motion: reduce) { .regler-knopf, .regler-knopf::after { transition: none; } }

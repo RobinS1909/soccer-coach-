@@ -1,0 +1,16 @@
+{
+  "name": "SV Soltau Teamzentrale",
+  "short_name": "Teamzentrale",
+  "description": "Trainer- und Vereins-App des SV Soltau von 1912 e.V.",
+  "lang": "de",
+  "start_url": "./#/uebersicht",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "bilder/wappen.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "bilder/wappen-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
