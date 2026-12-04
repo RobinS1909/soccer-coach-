@@ -314,7 +314,7 @@ async function dokumentKlick(e, el, kopf, neuZeichnen) {
 }
 
 // Geburtsurkunde: Bild (verkleinert auf max. 1600 px) oder PDF bis 3 MB
-function urkundeWaehlen() {
+export function urkundeWaehlen() {
   return new Promise((fertig) => {
     const input = document.createElement('input');
     input.type = 'file'; input.accept = 'image/*,application/pdf'; input.style.display = 'none';

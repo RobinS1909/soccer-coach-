@@ -25,6 +25,7 @@ export const terminFelder = (art) => [
       { name: 'wettbewerb', label: 'Wettbewerb', liste: ['Punktspiel', 'Pokal', 'Testspiel', 'Turnier', 'Hallenturnier'] }]
     : [{ name: 'ende', label: 'Ende', typ: 'zeit' }, { name: 'titel', label: 'Schwerpunkt / Titel', platzhalter: 'z. B. Passspiel' }]),
   { name: 'ort', label: 'Ort / Platz', liste: plaetze() },
+  { name: 'intensitaet', label: 'Intensität / Belastung (1 = locker, 10 = maximal)', typ: 'regler', min: 1, max: 10, standard: art === 'spiel' ? 8 : 5 },
 ];
 
 function terminKarte(t, ctx) {
@@ -77,7 +78,7 @@ export function kalender(el, ctx) {
 export const leererTermin = (teamId, art, w) => ({
   mannschaft_id: teamId, art, datum: w.datum, beginn: w.beginn, ende: w.ende || null, ort: w.ort || '', titel: w.titel || '',
   serie: w.serie || null, gegner: w.gegner || '', heim: w.heim !== 'false' && w.heim !== false, wettbewerb: w.wettbewerb || '',
-  treffpunkt: w.treffpunkt || null, tore_wir: null, tore_gegner: null, freigabe: 'treffpunkt', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false,
+  treffpunkt: w.treffpunkt || null, intensitaet: w.intensitaet ?? null, tore_wir: null, tore_gegner: null, freigabe: 'treffpunkt', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false,
 });
 
 async function serieAnlegen(ctx) {
@@ -122,7 +123,7 @@ export function einheit(el, ctx) {
         ${vorher ? `<a class="knopf klein zweit" href="#/training/einheit/${vorher.id}" aria-label="Voriges Training">‹</a>` : ''}
         <div><p class="ueberzeile">${t.abgesagt ? 'Abgesagt' : 'Training'} · ${esc(ctx.team.name)}</p>
         <h2>${esc(t.titel || 'Training')}</h2>
-        <p>${esc(datumLang(t.datum))} · ${zeitText(t)}</p><p class="grau">${icon('ort')} ${esc(t.ort || 'Ort offen')}</p></div>
+        <p>${esc(datumLang(t.datum))} · ${zeitText(t)}</p><p class="grau">${icon('ort')} ${esc(t.ort || 'Ort offen')}${ctx.trainer ? ` · Intensität ${t.intensitaet || 5}/10` : ''}</p></div>
         ${nachher ? `<a class="knopf klein zweit" href="#/training/einheit/${nachher.id}" aria-label="Nächstes Training">›</a>` : ''}
       </div>
       ${ctx.trainer ? `<div class="aktionen nicht-drucken">

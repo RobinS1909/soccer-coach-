@@ -3,6 +3,7 @@ import { liste, eins, speichere, entferne, passfoto } from '../daten.js';
 import { esc, formular, hinweis, leer, fehlerZeigen, bildWaehlen, bestaetigen } from '../ui.js';
 import { heute, plusTage, datumZahl } from '../zeit.js';
 import { kader, name, erlaubnis, FOTO } from '../logik.js';
+import * as akte from './akte.js';
 
 let nurOffene = false;
 
@@ -116,8 +117,8 @@ export function uebersicht(el, ctx) {
 // Seite für Eltern/Spieler: Passfoto des eigenen Kindes hochladen, Stand sehen
 export function meinKind(el, ctx) {
   const k = ctx.meineSpieler || [];
-  el.innerHTML = k.length ? k.map((s) => karte(s, ctx)).join('') : leer('Deinem Konto ist noch kein Spieler zugeordnet.');
-  el.onclick = (e) => klick(e, ctx);
+  el.innerHTML = k.length ? k.map((s) => karte(s, ctx) + akte.zieleKarte(s, ctx) + akte.dokumenteKarte(s, ctx)).join('') : leer('Deinem Konto ist noch kein Spieler zugeordnet.');
+  el.onclick = async (e) => { if (await klick(e, ctx)) return; await akte.klick(e, ctx); };
   fotosLaden(el);
 }
 

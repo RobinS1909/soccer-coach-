@@ -5,6 +5,9 @@ import { heute, plusTage, datumLang, datumKurz, uhr, ausIso, isoDatum } from '..
 import { kader, termine, naechster, status, name, kurzname, kassenstand, ABWESENHEIT, STATUS } from '../logik.js';
 import { icon } from '../icons.js';
 import * as zusage from './zusage.js';
+import * as kommunikation from './kommunikation.js';
+import { offeneAufgaben } from './orga.js';
+import { ablaufStatus } from './akte.js';
 import { erlaubnis } from '../logik.js';
 
 let monat = heute().slice(0, 7);
@@ -71,6 +74,11 @@ function hinweise(ctx) {
     if (faellig.length) h.push(`<li><a href="#/spieler/gespraeche"><strong>${faellig.length} Gespräch(e) zur Wiedervorlage</strong></a></li>`);
     const spiel = naechster(ctx.team.id, 'spiel');
     if (spiel && !(spiel.aufstellung?.slots || []).some(Boolean) && spiel.datum <= plusTage(heute(), 7)) h.push(`<li><a href="#/spiele/aufstellung/${spiel.id}"><strong>Aufstellung fürs nächste Spiel fehlt</strong><small>${datumKurz(spiel.datum)} gegen ${esc(spiel.gegner)}</small></a></li>`);
+    const aufg = offeneAufgaben(ctx.team.id);
+    const ueber = aufg.filter((a) => a.faellig && a.faellig < heute());
+    if (aufg.length) h.push(`<li><a href="#/team/aufgaben"><strong>${aufg.length} offene Aufgabe(n)${ueber.length ? `, ${ueber.length} überfällig` : ''}</strong><small>${esc(aufg.slice(0, 2).map((a) => a.titel).join(' · '))}</small></a></li>`);
+    const dok = liste('tz_dokument', { mannschaft_id: ctx.team.id }).filter((d) => d.spieler_id && ablaufStatus(d));
+    if (dok.length) h.push(`<li><a href="#/team/dokumente"><strong>${dok.length} Dokument(e) laufen ab oder sind abgelaufen</strong><small>z. B. Atteste, Einwilligungen</small></a></li>`);
     const offen = k.filter((x) => !erlaubnis(x).ok);
     if (offen.length) h.push(`<li><a href="#/spieler/spielerlaubnis"><strong>${offen.length} Spieler ohne vollständige Spielerlaubnis</strong><small>Passfoto fehlt/zu alt oder Geschäftsstelle nicht geklärt</small></a></li>`);
     const ohneAblauf = naechster(ctx.team.id, 'training');
@@ -97,6 +105,7 @@ export function start(el, ctx) {
   const nt = naechster(ctx.team.id, 'training');
   const ns = naechster(ctx.team.id, 'spiel');
   el.innerHTML = `
+    ${kommunikation.neueKarte(ctx)}
     <div class="raster">${terminKarte(nt, 'Nächstes Training', ctx)}${terminKarte(ns, 'Nächstes Spiel', ctx)}</div>
     ${ctx.trainer ? '' : meinKind(ctx)}
     ${hinweise(ctx)}

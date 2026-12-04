@@ -10,15 +10,16 @@ import { anmeldungMail } from '../../supabase/functions/_shared/mailvorlage.js';
 export const online = Boolean(ONLINE && SUPABASE_URL && SUPABASE_ANON_KEY);
 const BASIS = String(SUPABASE_URL || '').replace(/\/$/, '');
 const SITZUNG = 'tz-sitzung';
-const DEMO = 'tz-demo-v4';
+const DEMO = 'tz-demo-v5';
 
 export const TABELLEN = ['tz_spieler', 'tz_kontakt', 'tz_termin', 'tz_teilnahme', 'tz_abwesenheit', 'tz_uebung',
   'tz_bewertung', 'tz_gespraech', 'tz_kasse', 'tz_dienst', 'tz_scout', 'tz_mitglied', 'tz_einladung',
-  'tz_spielerlaubnis', 'tz_passfoto', 'tz_rueckmeldung'];
+  'tz_spielerlaubnis', 'tz_passfoto', 'tz_rueckmeldung',
+  'tz_dokument', 'tz_ziel', 'tz_aufgabe', 'tz_nachricht', 'tz_gelesen', 'tz_fahrt', 'tz_mitfahrt'];
 const VEREINSTABELLEN = ['tz_mannschaft', 'tz_platz'];
 
 // Schlüssel je Tabelle (meist "id")
-const SCHLUESSEL = { tz_teilnahme: ['termin_id', 'spieler_id'], tz_rueckmeldung: ['termin_id', 'spieler_id'], tz_kontakt: ['spieler_id'], tz_spielerlaubnis: ['spieler_id'], tz_passfoto: ['spieler_id'], tz_einladung: ['code'] };
+const SCHLUESSEL = { tz_teilnahme: ['termin_id', 'spieler_id'], tz_rueckmeldung: ['termin_id', 'spieler_id'], tz_kontakt: ['spieler_id'], tz_spielerlaubnis: ['spieler_id'], tz_passfoto: ['spieler_id'], tz_einladung: ['code'], tz_gelesen: ['nachricht_id', 'user_id'], tz_mitfahrt: ['fahrt_id', 'spieler_id'], tz_kalender: ['token'] };
 const schluessel = (t) => SCHLUESSEL[t] || ['id'];
 const gleich = (t, a, b) => schluessel(t).every((k) => a[k] === b[k]);
 
@@ -64,6 +65,17 @@ export async function speichere(tabelle, zeile) {
   demoStand[tabelle] = cache[tabelle];
   demoSpeichern();
   return z;
+}
+
+// Einzelne Felder ändern (PATCH) – für Zeilen, deren großer Inhalt nicht mitgeschickt werden soll (z. B. Dokument-Datei)
+export async function aendere(tabelle, zeile, felder) {
+  if (online) {
+    const f = schluessel(tabelle).map((k) => `${k}=eq.${encodeURIComponent(zeile[k])}`).join('&');
+    await anfrage(`/rest/v1/${tabelle}?${f}`, { method: 'PATCH', body: felder, headers: { Prefer: 'return=minimal' } });
+    inCache(tabelle, { ...zeile, ...felder });
+    return { ...zeile, ...felder };
+  }
+  return speichere(tabelle, { ...zeile, ...felder });
 }
 
 export async function speichereViele(tabelle, zeilen) {
@@ -121,6 +133,9 @@ export async function ladeTeam(teamId) {
     tz_rueckmeldung: `/rest/v1/tz_rueckmeldung?select=termin_id,spieler_id,mannschaft_id,antwort,grund,kommentar,geaendert_am,tz_termin!inner(datum)&${f}&tz_termin.datum=gte.${ab}`,
     // Passfotos ohne das Bild selbst (das wird erst im Spielerprofil geladen)
     tz_passfoto: `/rest/v1/tz_passfoto?select=spieler_id,mannschaft_id,datum&${f}`,
+    // Dokumente ohne Dateiinhalt (der wird erst beim Öffnen geladen)
+    tz_dokument: `/rest/v1/tz_dokument?select=id,mannschaft_id,spieler_id,titel,kategorie,ablauf,sichtbar_eltern,dateiname,hochgeladen_von,hochgeladen_am&${f}`,
+    tz_nachricht: `/rest/v1/tz_nachricht?${f}&order=erstellt_am.desc&limit=100`,
   };
   const ergebnisse = await Promise.all(TABELLEN.map((t) => anfrage(PFADE[t] || `/rest/v1/${t}?${f}`).catch(() => [])));
   ['tz_teilnahme', 'tz_rueckmeldung'].forEach((t) => ergebnisse[TABELLEN.indexOf(t)].forEach((z) => delete z.tz_termin));
@@ -140,6 +155,49 @@ export async function passfoto(spielerId) {
   const [r] = await anfrage(`/rest/v1/tz_passfoto?spieler_id=eq.${spielerId}&select=bild`);
   if (r) z.bild = r.bild;
   return z;
+}
+
+// Dateiinhalt eines Dokuments (nur bei Bedarf)
+export async function dokumentDatei(id) {
+  const z = eins('tz_dokument', { id });
+  if (z?.datei || !online) return z?.datei || null;
+  const [r] = await anfrage(`/rest/v1/tz_dokument?id=eq.${id}&select=datei`);
+  if (r && z) z.datei = r.datei;
+  return r?.datei || null;
+}
+
+// Lesebestätigung (doppelte Einträge werden ignoriert)
+export async function gelesenMarkieren(nachricht, ich) {
+  const z = { nachricht_id: nachricht.id, user_id: ich.id, mannschaft_id: nachricht.mannschaft_id, name: ich.name || ich.email || '', gelesen_am: new Date().toISOString() };
+  if (liste('tz_gelesen', { nachricht_id: z.nachricht_id, user_id: z.user_id }).length) return;
+  if (online) {
+    await anfrage('/rest/v1/tz_gelesen?on_conflict=nachricht_id,user_id', { method: 'POST', body: [z], headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' } });
+    inCache('tz_gelesen', z);
+  } else await speichere('tz_gelesen', z);
+}
+
+// Persönlicher Kalender-Link (ICS-Abo)
+export async function kalenderLink(neu = false) {
+  if (!online) return null;
+  let [k] = await anfrage('/rest/v1/tz_kalender?select=token');
+  if (k && neu) { await anfrage('/rest/v1/tz_kalender?token=eq.' + k.token, { method: 'DELETE' }); k = null; }
+  if (!k) [k] = await anfrage('/rest/v1/tz_kalender?select=token', { method: 'POST', body: [{}], headers: { Prefer: 'return=representation' } });
+  return `${BASIS}/functions/v1/kalender?t=${k.token}`;
+}
+
+// Datenschutzanfragen
+export async function anfragen() {
+  if (!online) return liste('tz_anfrage');
+  return anfrage('/rest/v1/tz_anfrage?order=erstellt_am.desc');
+}
+export async function anfrageStellen(art, text, name) {
+  const z = { art, text, name, status: 'offen' };
+  if (online) return anfrage('/rest/v1/tz_anfrage', { method: 'POST', body: [z], headers: { Prefer: 'return=minimal' } });
+  return speichere('tz_anfrage', { ...z, user_id: 'demo', erstellt_am: new Date().toISOString() });
+}
+export async function anfrageErledigt(id) {
+  if (online) return anfrage(`/rest/v1/tz_anfrage?id=eq.${id}`, { method: 'PATCH', body: { status: 'erledigt', erledigt_am: new Date().toISOString() } });
+  return speichere('tz_anfrage', { ...eins('tz_anfrage', { id }), status: 'erledigt', erledigt_am: new Date().toISOString() });
 }
 
 // Termine aller Mannschaften in einem Zeitraum (Platzbelegung)

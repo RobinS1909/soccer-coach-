@@ -4,6 +4,8 @@ import { esc, formular, hinweis, leer, fehlerZeigen, teilen } from '../ui.js';
 import { heute, datumZahl, saisonStart } from '../zeit.js';
 import { kader, beteiligung, name, spieler, POSITIONEN, ABWESENHEIT, termine } from '../logik.js';
 import * as erlaubnis from './erlaubnis.js';
+import * as akte from './akte.js';
+import { kaderImport } from './orga.js';
 
 export const KRITERIEN = ['Technik', 'Passspiel', 'Spielverständnis', 'Einsatz', 'Defensive', 'Offensive'];
 let gewaehlt = null;
@@ -47,13 +49,14 @@ export function kaderSeite(el, ctx) {
     ${erlaubnis.marken(s)}${quote[s.id] != null ? `<span class="quote" title="Trainingsbeteiligung">${quote[s.id]} %</span>` : ''}</a></li>`;
   el.innerHTML = `
     <div class="werkzeug"><span class="grau">${aktiv.length} Spieler · ${abgang.length} Abgänge</span>
-      <div class="aktionen"><button class="knopf klein" data-a="neu">+ Spieler</button><button class="knopf klein zweit" data-a="viele">Mehrere anlegen</button></div></div>
+      <div class="aktionen"><button class="knopf klein" data-a="neu">+ Spieler</button><button class="knopf klein zweit" data-a="import">Import aus Excel/CSV</button><button class="knopf klein zweit" data-a="viele">Mehrere anlegen</button></div></div>
     <section class="karte"><ul class="kader-liste link">${aktiv.map(zeile).join('') || leer('Noch keine Spieler angelegt.')}</ul></section>
     ${abgang.length ? `<section class="karte"><h2>Abgänge</h2><ul class="kader-liste link weg">${abgang.map(zeile).join('')}</ul></section>` : ''}`;
   el.onclick = async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     try {
       if (a === 'neu') { if (await spielerBearbeiten(ctx, null)) ctx.neu(); }
+      if (a === 'import') { if (await kaderImport(ctx)) ctx.neu(); }
       if (a === 'viele') {
         const w = await formular('Mehrere Spieler anlegen', [{ name: 'liste', label: 'Ein Spieler pro Zeile: Vorname Nachname', typ: 'text-lang', zeilen: 10 }], {}, { speichern: 'Anlegen' });
         if (!w) return;
@@ -92,12 +95,15 @@ function profil(el, ctx, id) {
     ${k && (k.eltern || k.telefon || k.email || k.notiz) ? `<section class="karte"><h2>Kontakt</h2>
       ${k.eltern ? `<p>${esc(k.eltern)}</p>` : ''}${k.telefon ? `<p><a href="tel:${esc(k.telefon.replace(/\s/g, ''))}">${esc(k.telefon)}</a></p>` : ''}
       ${k.email ? `<p><a href="mailto:${esc(k.email)}">${esc(k.email)}</a></p>` : ''}${k.notiz ? `<p class="grau">${esc(k.notiz)}</p>` : ''}</section>` : ''}
+    ${akte.zieleKarte(s, ctx)}
+    ${akte.dokumenteKarte(s, ctx)}
     <section class="karte"><div class="karte-kopf"><h2>Entwicklung</h2><a class="knopf klein zweit" href="#/spieler/bewertung" data-a="bewerten">Bewerten</a></div>${entwicklung(bew)}</section>
     <section class="karte"><h2>Abwesenheiten</h2>${abw.length ? `<ul class="einfach">${abw.map((a) => `<li>${datumZahl(a.von)} – ${datumZahl(a.bis)} · ${ABWESENHEIT[a.art]}${a.text ? ' · ' + esc(a.text) : ''}</li>`).join('')}</ul>` : leer('Keine.')}</section>
     <section class="karte"><div class="karte-kopf"><h2>Gespräche</h2><a class="knopf klein zweit" href="#/spieler/gespraeche">Alle Gespräche</a></div>${gesp.length ? `<ul class="einfach">${gesp.map((g) => `<li><strong>${datumZahl(g.datum)}</strong> ${esc(g.inhalt)}${g.ziele ? `<small>Ziele: ${esc(g.ziele)}</small>` : ''}</li>`).join('')}</ul>` : leer('Noch keine Gespräche dokumentiert.')}</section>`;
   erlaubnis.fotosLaden(el);
   el.onclick = async (e) => {
     if (await erlaubnis.klick(e, ctx)) return;
+    if (await akte.klick(e, ctx)) return;
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     try {
       if (a === 'bewerten') { gewaehlt = id; return; }

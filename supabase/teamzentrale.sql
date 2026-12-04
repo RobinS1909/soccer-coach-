@@ -246,6 +246,108 @@ create table if not exists public.tz_anmeldung (
 );
 create index if not exists tz_anmeldung_team on public.tz_anmeldung (mannschaft_id);
 
+-- ---------- Kaderraum-Ergänzungen: Dokumente, Ziele, Aufgaben, Mitteilungen, Fahrgemeinschaften, Belastung ----------
+alter table public.tz_termin add column if not exists intensitaet int check (intensitaet between 1 and 10); -- Belastung 1–10
+alter table public.tz_spieler add column if not exists mitgliedsnr text not null default '';
+
+-- Dokumente: je Spieler (Spielerakte) oder für die ganze Mannschaft (spieler_id null)
+create table if not exists public.tz_dokument (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid references public.tz_spieler (id) on delete cascade,
+  titel text not null,
+  kategorie text not null default 'sonstiges' check (kategorie in ('spielerpass', 'einwilligung', 'attest', 'ausweis', 'vereinsinfo', 'sonstiges')),
+  ablauf date,
+  sichtbar_eltern boolean not null default false,
+  dateiname text not null default '',
+  datei text not null check ((datei like 'data:image/%' or datei like 'data:application/pdf%') and char_length(datei) < 4500000),
+  hochgeladen_von text not null default '',
+  hochgeladen_am timestamptz not null default now()
+);
+create index if not exists tz_dokument_team on public.tz_dokument (mannschaft_id);
+
+-- Entwicklungsziele je Spieler
+create table if not exists public.tz_ziel (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  titel text not null,
+  bereich text not null default '',
+  fortschritt int not null default 0 check (fortschritt between 0 and 100),
+  zieldatum date,
+  notiz text not null default '',
+  sichtbar boolean not null default true,
+  erstellt_am date not null default current_date
+);
+
+-- Aufgaben des Trainerteams
+create table if not exists public.tz_aufgabe (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  titel text not null,
+  faellig date,
+  zustaendig text not null default '',
+  erledigt boolean not null default false,
+  erstellt_am timestamptz not null default now()
+);
+
+-- Mitteilungen an die Mannschaft + Lesebestätigung
+create table if not exists public.tz_nachricht (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  titel text not null,
+  text text not null default '' check (char_length(text) <= 4000),
+  von text not null default '',
+  wichtig boolean not null default false,
+  erstellt_am timestamptz not null default now()
+);
+create table if not exists public.tz_gelesen (
+  nachricht_id uuid not null references public.tz_nachricht (id) on delete cascade,
+  user_id uuid not null default auth.uid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  name text not null default '',
+  gelesen_am timestamptz not null default now(),
+  primary key (nachricht_id, user_id)
+);
+
+-- Fahrgemeinschaften zu Terminen
+create table if not exists public.tz_fahrt (
+  id uuid primary key default gen_random_uuid(),
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  termin_id uuid not null references public.tz_termin (id) on delete cascade,
+  fahrer text not null,
+  plaetze int not null check (plaetze between 1 and 8),
+  abfahrt time,
+  treffpunkt text not null default '',
+  richtung text not null default 'hin und zurück' check (richtung in ('hin und zurück', 'nur hin', 'nur zurück')),
+  erstellt_von uuid default auth.uid()
+);
+create table if not exists public.tz_mitfahrt (
+  fahrt_id uuid not null references public.tz_fahrt (id) on delete cascade,
+  spieler_id uuid not null references public.tz_spieler (id) on delete cascade,
+  mannschaft_id uuid not null references public.tz_mannschaft (id) on delete cascade,
+  primary key (fahrt_id, spieler_id)
+);
+
+-- Persönlicher Kalender-Link (Abo im Handy-Kalender)
+create table if not exists public.tz_kalender (
+  token text primary key default replace(gen_random_uuid()::text, '-', ''),
+  user_id uuid not null unique default auth.uid() references auth.users (id) on delete cascade,
+  erstellt_am timestamptz not null default now()
+);
+
+-- Datenschutzanfragen (Auskunft, Berichtigung, Löschung)
+create table if not exists public.tz_anfrage (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name text not null default '',
+  art text not null check (art in ('auskunft', 'berichtigung', 'loeschung')),
+  text text not null default '',
+  status text not null default 'offen' check (status in ('offen', 'erledigt')),
+  erstellt_am timestamptz not null default now(),
+  erledigt_am timestamptz
+);
+
 -- ---------- Rechte-Funktionen ----------
 create or replace function public.tz_vereinsweit() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -284,7 +386,8 @@ declare t text;
 begin
   foreach t in array array['tz_mannschaft','tz_mitglied','tz_spieler','tz_kontakt','tz_termin','tz_teilnahme','tz_abwesenheit',
                            'tz_uebung','tz_bewertung','tz_gespraech','tz_kasse','tz_dienst','tz_scout','tz_platz','tz_einladung',
-                           'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung','tz_anmeldung'] loop
+                           'tz_spielerlaubnis','tz_passfoto','tz_rueckmeldung','tz_anmeldung',
+                           'tz_dokument','tz_ziel','tz_aufgabe','tz_nachricht','tz_gelesen','tz_fahrt','tz_mitfahrt','tz_kalender','tz_anfrage'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
@@ -366,6 +469,42 @@ do $$ begin
 
   -- Neuanmeldungen: nur das Trainerteam der Mannschaft (Eltern füllen über den geheimen Link aus, siehe Funktionen unten)
   perform public.tz_policy('tz_anmeldung', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Dokumente: Trainerteam alles; Eltern sehen freigegebene Dokumente (eigenes Kind oder Mannschaft)
+  -- und dürfen für ihr Kind selbst hochladen (z. B. Attest) – dann automatisch für sich sichtbar
+  perform public.tz_policy('tz_dokument', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or (sichtbar_eltern and public.tz_mitglied_in(mannschaft_id) and (spieler_id is null or public.tz_mein_spieler(spieler_id)))');
+  perform public.tz_policy('tz_dokument', 'neu', 'insert', '', 'public.tz_trainer(mannschaft_id) or (sichtbar_eltern and spieler_id is not null and public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
+  perform public.tz_policy('tz_dokument', 'aendern', 'update', 'public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_dokument', 'loeschen', 'delete', 'public.tz_trainer(mannschaft_id)');
+
+  -- Entwicklungsziele: Trainerteam pflegt; Spieler/Eltern sehen sichtbare Ziele des eigenen Kindes
+  perform public.tz_policy('tz_ziel', 'lesen', 'select', 'public.tz_trainer(mannschaft_id) or (sichtbar and public.tz_mein_spieler(spieler_id))');
+  perform public.tz_policy('tz_ziel', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Aufgaben: nur Trainerteam
+  perform public.tz_policy('tz_aufgabe', 'alles', 'all', 'public.tz_trainer(mannschaft_id)');
+
+  -- Mitteilungen: alle Mitglieder lesen, Trainerteam schreibt; Lesebestätigung schreibt jeder für sich
+  perform public.tz_policy('tz_nachricht', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_nachricht', 'aendern', 'all', 'public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_gelesen', 'lesen', 'select', 'user_id = auth.uid() or public.tz_trainer(mannschaft_id)');
+  perform public.tz_policy('tz_gelesen', 'neu', 'insert', '', 'user_id = auth.uid() and public.tz_mitglied_in(mannschaft_id)');
+
+  -- Fahrgemeinschaften: alle Mitglieder sehen; jeder bietet eigene Fahrten an; Mitfahrt fürs eigene Kind
+  perform public.tz_policy('tz_fahrt', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_fahrt', 'neu', 'insert', '', 'public.tz_mitglied_in(mannschaft_id) and erstellt_von = auth.uid()');
+  perform public.tz_policy('tz_fahrt', 'aendern', 'update', 'public.tz_trainer(mannschaft_id) or erstellt_von = auth.uid()');
+  perform public.tz_policy('tz_fahrt', 'loeschen', 'delete', 'public.tz_trainer(mannschaft_id) or erstellt_von = auth.uid()');
+  perform public.tz_policy('tz_mitfahrt', 'lesen', 'select', 'public.tz_mitglied_in(mannschaft_id)');
+  perform public.tz_policy('tz_mitfahrt', 'aendern', 'all', 'public.tz_trainer(mannschaft_id) or (public.tz_mein_spieler(spieler_id) and public.tz_mitglied_in(mannschaft_id))');
+
+  -- Kalender-Link: nur der eigene
+  perform public.tz_policy('tz_kalender', 'alles', 'all', 'user_id = auth.uid()');
+
+  -- Datenschutzanfragen: eigene stellen und sehen; Vereinsadmin/Leitung bearbeitet alle
+  perform public.tz_policy('tz_anfrage', 'lesen', 'select', 'user_id = auth.uid() or public.tz_vereinsweit()');
+  perform public.tz_policy('tz_anfrage', 'neu', 'insert', '', 'user_id = auth.uid()');
+  perform public.tz_policy('tz_anfrage', 'aendern', 'update', 'public.tz_vereinsweit()');
 end $$;
 
 -- ---------- Wer kommt? (Zu-/Absagen der Mannschaft ohne Gründe) ----------

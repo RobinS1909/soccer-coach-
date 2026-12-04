@@ -38,6 +38,7 @@ export function demoDaten() {
     tz_mannschaft: [], tz_platz: [], tz_spieler: [], tz_kontakt: [], tz_termin: [], tz_teilnahme: [], tz_abwesenheit: [],
     tz_uebung: [], tz_bewertung: [], tz_gespraech: [], tz_kasse: [], tz_dienst: [], tz_scout: [], tz_mitglied: [], tz_einladung: [],
     tz_spielerlaubnis: [], tz_passfoto: [], tz_rueckmeldung: [], tz_anmeldung: [],
+    tz_dokument: [], tz_ziel: [], tz_aufgabe: [], tz_nachricht: [], tz_gelesen: [], tz_fahrt: [], tz_mitfahrt: [], tz_anfrage: [],
   };
   const plaetze = ['Hauptplatz Rasen', 'Kunstrasen', 'Nebenplatz', 'Halle Schulzentrum'];
   plaetze.forEach((name) => d.tz_platz.push({ id: id(), name }));
@@ -68,7 +69,7 @@ export function demoDaten() {
     for (let w = 0; w < 17; w++) {
       for (const t of tage) {
         const datum = plusTage(start, w * 7 + t - 1);
-        const termin = { id: id(), mannschaft_id: m.id, art: 'training', datum, beginn, ende, ort, titel: 'Training', serie, gegner: '', heim: true, wettbewerb: '', treffpunkt: null, tore_wir: null, tore_gegner: null, freigabe: 'treffpunkt', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false };
+        const termin = { id: id(), mannschaft_id: m.id, art: 'training', datum, beginn, ende, ort, titel: 'Training', serie, gegner: '', heim: true, wettbewerb: '', treffpunkt: null, tore_wir: null, tore_gegner: null, freigabe: 'treffpunkt', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false, intensitaet: 4 + Math.floor(r() * 4) };
         d.tz_termin.push(termin);
         if (datum < heute) {
           for (const s of kader) {
@@ -85,11 +86,16 @@ export function demoDaten() {
         const heim = r() < 0.5;
         const anstoss = sonntag ? '15:00' : wahl(['10:00', '11:00', '13:00']);
         const vergangen = datum < heute;
+        const tw = vergangen ? Math.floor(r() * 5) : null;
+        // gespielte Spiele: Startelf + Torschützen, damit die Statistik etwas zeigt
+        const elf = [...kader].sort(() => r() - 0.5).slice(0, form);
+        const tore = {};
+        for (let g = 0; g < (tw || 0); g++) { const sch = elf[1 + Math.floor(r() * (elf.length - 1))] || elf[0]; tore[sch.id] = (tore[sch.id] || 0) + 1; }
         d.tz_termin.push({
           id: id(), mannschaft_id: m.id, art: 'spiel', datum, beginn: anstoss, ende: null, ort: heim ? plaetze[0] : 'Auswärts', titel: '', serie: null,
           gegner: wahl(GEGNER), heim, wettbewerb: 'Punktspiel', treffpunkt: anstoss.replace(/^(\d\d)/, (h) => String(Number(h) - 1).padStart(2, '0')),
-          tore_wir: vergangen ? Math.floor(r() * 5) : null, tore_gegner: vergangen ? Math.floor(r() * 4) : null,
-          freigabe: 'kader', ablauf: [], aufstellung: {}, notiz: '', abgesagt: false,
+          tore_wir: tw, tore_gegner: vergangen ? Math.floor(r() * 4) : null, intensitaet: 8,
+          freigabe: 'kader', ablauf: [], aufstellung: vergangen ? { slots: elf.map((x) => x.id), nicht: [], tore } : {}, notiz: '', abgesagt: false,
         });
       }
     }
@@ -125,6 +131,26 @@ export function demoDaten() {
       }
     });
     d.tz_scout.push({ id: id(), mannschaft_id: m.id, art: 'spieler', name: `${wahl(maedchen ? MAEDCHEN : JUNGS)} ${wahl(NACHNAMEN)}`, verein: wahl(GEGNER), jahrgang, position: 'ZM', status: 'beobachtet', tags: ['schnell', 'linker Fuß'], bericht: 'Gute Ballannahme, spielt mutig nach vorne.', datum: plusTage(heute, -12) });
+    // Kaderraum-Ergänzungen: Dokumente, Ziele, Aufgaben, Mitteilungen, Fahrgemeinschaft, Mitgliedsnummern
+    kader.forEach((x, k) => { x.mitgliedsnr = String(10000 + i * 100 + k); });
+    const doc = (titel) => platzhalterFoto(titel[0]);
+    kader.slice(0, 4).forEach((x, k) => d.tz_dokument.push({ id: id(), mannschaft_id: m.id, spieler_id: x.id, titel: 'Spielerpass', kategorie: 'spielerpass', ablauf: null, sichtbar_eltern: true, dateiname: 'spielerpass.jpg', datei: doc('S'), hochgeladen_von: 'Trainer', hochgeladen_am: new Date(Date.now() - (k + 3) * 864e5).toISOString() }));
+    d.tz_dokument.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[1].id, titel: 'Sportattest', kategorie: 'attest', ablauf: plusTage(heute, 20), sichtbar_eltern: true, dateiname: 'attest.jpg', datei: doc('A'), hochgeladen_von: 'Eltern', hochgeladen_am: new Date(Date.now() - 30 * 864e5).toISOString() });
+    d.tz_dokument.push({ id: id(), mannschaft_id: m.id, spieler_id: kader[2].id, titel: 'Einwilligung Fotos', kategorie: 'einwilligung', ablauf: plusTage(heute, -5), sichtbar_eltern: false, dateiname: 'einwilligung.jpg', datei: doc('E'), hochgeladen_von: 'Trainer', hochgeladen_am: new Date(Date.now() - 300 * 864e5).toISOString() });
+    d.tz_dokument.push({ id: id(), mannschaft_id: m.id, spieler_id: null, titel: 'Hallenordnung Winter', kategorie: 'vereinsinfo', ablauf: null, sichtbar_eltern: true, dateiname: 'hallenordnung.jpg', datei: doc('H'), hochgeladen_von: 'Trainer', hochgeladen_am: new Date(Date.now() - 10 * 864e5).toISOString() });
+    const ZIELE = [['Schwacher Fuß: 10 Pässe sauber', 'Technik'], ['Schulterblick vor der Ballannahme', 'Spielverständnis'], ['Kopfball-Timing', 'Technik'], ['Laut coachen in der Abwehr', 'Persönlichkeit']];
+    kader.slice(0, 5).forEach((x, k) => d.tz_ziel.push({ id: id(), mannschaft_id: m.id, spieler_id: x.id, titel: ZIELE[k % 4][0], bereich: ZIELE[k % 4][1], fortschritt: [30, 55, 72, 90, 15][k], zieldatum: plusTage(heute, 30 + k * 10), notiz: '', sichtbar: true, erstellt_am: plusTage(heute, -40) }));
+    [['Hallenzeiten für Januar beantragen', 6], ['Trikotsatz zur Wäscherei bringen', -1], ['Elternabend vorbereiten', 14]].forEach(([titel, t], k) => d.tz_aufgabe.push({ id: id(), mannschaft_id: m.id, titel, faellig: plusTage(heute, t), zustaendig: k === 1 ? 'Co-Trainer' : 'Cheftrainer', erledigt: false, erstellt_am: new Date().toISOString() }));
+    const n1 = { id: id(), mannschaft_id: m.id, titel: 'Weihnachtsfeier am 19.12.', text: 'Wir feiern nach dem letzten Training im Vereinsheim. Bitte bringt etwas fürs Buffet mit – Liste folgt.', von: 'Trainerteam', wichtig: false, erstellt_am: new Date(Date.now() - 2 * 864e5).toISOString() };
+    const n2 = { id: id(), mannschaft_id: m.id, titel: 'Ab sofort Training in der Halle', text: 'Wegen Platzsperre trainieren wir bis Februar in der Halle Schulzentrum. Bitte Hallenschuhe mitbringen!', von: 'Trainerteam', wichtig: true, erstellt_am: new Date(Date.now() - 5 * 864e5).toISOString() };
+    d.tz_nachricht.push(n1, n2);
+    kader.slice(0, Math.floor(kader.length * 0.6)).forEach((x, k) => d.tz_gelesen.push({ nachricht_id: n2.id, user_id: 'e' + i + '-' + k, mannschaft_id: m.id, name: 'Eltern ' + x.vorname, gelesen_am: new Date().toISOString() }));
+    const auswaerts = d.tz_termin.find((t) => t.mannschaft_id === m.id && t.art === 'spiel' && !t.heim && t.datum >= heute);
+    if (auswaerts) {
+      const f1 = { id: id(), mannschaft_id: m.id, termin_id: auswaerts.id, fahrer: `Familie ${kader[3].nachname}`, plaetze: 3, abfahrt: auswaerts.treffpunkt, treffpunkt: 'Parkplatz Sportplatz Soltau', richtung: 'hin und zurück', erstellt_von: 'x' };
+      d.tz_fahrt.push(f1);
+      d.tz_mitfahrt.push({ fahrt_id: f1.id, spieler_id: kader[4].id, mannschaft_id: m.id });
+    }
   });
   // Zwei Beispiel-Neuanmeldungen in der U10-1: eine abgeschickt (Geburtsurkunde fehlt noch), eine wartet auf die Eltern
   const u10 = d.tz_mannschaft.find((m) => m.name === 'U10-1');

@@ -65,6 +65,20 @@ Navigation, Reiter und Rollen-Filter werden daraus erzeugt.
 | Verein | Mannschaften (30), Trainerteam & Einladungen, Benutzer & Rollen, Einstellungen/Sicherung | Leitung, Trainer |
 | Profil | Konto, Passfoto & Spielerlaubnis fürs eigene Kind, Abwesenheiten, Unterlagen | alle |
 
+**Ergänzungen nach dem Vorbild von Kaderraum (kaderraum.de):**
+- **Spielerakte / Dokumente:** Spielerpass, Einwilligung, Attest, Ausweis je Spieler oder für die ganze Mannschaft.
+  Mit Ablaufdatum und Warnung 30 Tage vorher. Das Trainerteam entscheidet, ob Eltern ein Dokument sehen.
+  Eltern laden Unterlagen ihres Kindes selbst hoch, zum Beispiel ein Attest.
+- **Entwicklungsziele** je Spieler: Fortschritt in %, Zieldatum, sichtbar für Spieler und Eltern (umschaltbar). Übersicht unter Spieler → Entwicklungsziele.
+- **Aufgaben** des Trainerteams: fällig am, zuständig, erledigt. Überfällige erscheinen auf der Startseite.
+- **Mitteilungen** an die Mannschaft mit Lesebestätigung („Gelesen: 7 von 12“) und Teilen per WhatsApp.
+- **Fahrgemeinschaften** zu Auswärtsspielen: Plätze anbieten, Kind eintragen, freie Plätze werden angezeigt.
+- **Belastungssteuerung:** Dauer × Intensität (1–10) pro Termin, Wochenbelastung und Verhältnis zu den letzten 4 Wochen (ideal 0,8–1,3).
+- **Spielstatistik** automatisch aus Aufstellungen und Spielberichten: Kader, Startelf, Tore, Trainingsquote.
+- **Kader-Import** aus Excel/CSV durch Kopieren und Einfügen, inklusive Mitgliedsnummer. Es werden keine Einladungen verschickt, Doppelte werden übersprungen.
+- **Kalender-Abo:** persönlicher Link für iPhone, Google oder Outlook (Edge Function `kalender`).
+- **Datenschutzanfragen** (Auskunft, Berichtigung, Löschung) im Profil. Die Vereinsleitung bearbeitet sie mit Monatsfrist.
+
 **Neuanmeldung (Spieler → Neuanmeldung):** Der Trainer bestätigt am Handy mit seinem Zugang, dass ein Platz frei ist. Name und Zeitpunkt werden gespeichert. Danach füllt er das Mitgliedsformular selbst aus oder schickt den Eltern einen Link; die Eltern brauchen kein Konto. Das Formular enthält Mitglied, Erziehungsberechtigte, Vereinswechsel, Erklärungen, Unterschrift per Finger sowie Passfoto und Geburtsurkunde. Foto und Urkunde lassen sich auch später über denselben Link nachreichen. Die App schickt den Antrag mit Anhängen an info@svsoltau.de, eine Nachreichung als eigene Mail. Zum Schluss übernimmt der Trainer das Kind mit einem Knopf in den Kader, mit Kontakt, Passfoto und offenem Haken „Geschäftsstelle“.
 
 **Zu- und Absagen (wie SpielerPlus):** Eltern/Spieler sagen in der Übersicht, beim Training und beim Spiel für ihr Kind zu, ab (mit Grund) oder „unsicher“. Das Trainerteam sieht den Stand (✓ / ? / ✕ / keine Antwort), kann per WhatsApp an Offene erinnern, und Absagen zählen automatisch als „Fehlt“. Je Mannschaft gibt es eine Rückmeldefrist (Stunden vor Beginn). Absagegründe sehen nur Trainerteam und die eigene Familie.

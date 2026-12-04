@@ -47,6 +47,13 @@ npx supabase functions deploy anmeldung-mail --no-verify-jwt
   Die Empfängeradresse ist fest eingestellt, und pro Anmeldung geht höchstens eine Mail pro Minute raus.
 - **Wenn die Mail scheitert:** Der Fehler steht beim Trainer unter Spieler → Neuanmeldung, dort gibt es „Mail jetzt senden“.
 
+## 2c. Kalender-Abo (Edge Function)
+
+```
+npx supabase functions deploy kalender --no-verify-jwt
+```
+Danach erzeugt jedes Mitglied unter Profil → Kalender-Abo seinen persönlichen Link.
+
 ## 3. Teamzentrale einschalten
 
 In `verein/config.js` änderst du `ONLINE = false` in `ONLINE = true`. Das geht auch direkt auf GitHub am Handy.

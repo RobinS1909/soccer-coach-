@@ -13,17 +13,21 @@ import * as team from './seiten/team.js';
 import * as verein from './seiten/verein.js';
 import * as erlaubnis from './seiten/erlaubnis.js';
 import * as anmeldung from './seiten/anmeldung.js';
+import * as akte from './seiten/akte.js';
+import * as kommunikation from './seiten/kommunikation.js';
+import * as orga from './seiten/orga.js';
 
 const SEITEN = {
   'uebersicht/start': uebersicht.start,
   'training/kalender': training.kalender, 'training/einheit': training.einheit, 'training/uebungen': training.uebungen,
-  'training/analyse': training.analyse, 'training/plaetze': training.plaetzeSeite,
-  'spiele/spielplan': spiele.spielplan, 'spiele/vorbereitung': spiele.vorbereitung, 'spiele/aufstellung': spiele.aufstellung, 'spiele/bericht': spiele.bericht,
-  'spieler/kader': spielerS.kaderSeite, 'spieler/spielerlaubnis': erlaubnis.uebersicht, 'spieler/neuanmeldung': anmeldung.trainerSeite, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
-  'team/abwesenheiten': team.abwesenheiten, 'team/material': team.material, 'team/kasse': team.kasse,
+  'training/analyse': training.analyse, 'training/belastung': orga.belastung, 'training/plaetze': training.plaetzeSeite,
+  'spiele/spielplan': spiele.spielplan, 'spiele/vorbereitung': spiele.vorbereitung, 'spiele/aufstellung': spiele.aufstellung, 'spiele/bericht': spiele.bericht, 'spiele/statistik': orga.statistik,
+  'spieler/kader': spielerS.kaderSeite, 'spieler/spielerlaubnis': erlaubnis.uebersicht, 'spieler/neuanmeldung': anmeldung.trainerSeite, 'spieler/ziele': akte.zieleSeite, 'spieler/bewertung': spielerS.bewertung, 'spieler/gespraeche': spielerS.gespraeche,
+  'team/abwesenheiten': team.abwesenheiten, 'team/mitteilungen': kommunikation.mitteilungen, 'team/fahrgemeinschaften': kommunikation.fahrgemeinschaften,
+  'team/aufgaben': orga.aufgaben, 'team/dokumente': akte.dokumenteSeite, 'team/material': team.material, 'team/kasse': team.kasse,
   'scouting/watchlist': verein.watchlist, 'scouting/berichte': verein.berichte,
-  'verein/mannschaften': verein.mannschaften, 'verein/trainerteam': verein.trainerteam, 'verein/benutzer': verein.benutzer, 'verein/einstellungen': verein.einstellungen,
-  'profil/konto': verein.konto, 'profil/mein-kind': erlaubnis.meinKind, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
+  'verein/mannschaften': verein.mannschaften, 'verein/trainerteam': verein.trainerteam, 'verein/benutzer': verein.benutzer, 'verein/datenschutz': orga.anfragenVerein, 'verein/einstellungen': verein.einstellungen,
+  'profil/konto': verein.konto, 'profil/mein-kind': erlaubnis.meinKind, 'profil/kalender': orga.kalenderAbo, 'profil/datenschutz': orga.datenschutz, 'profil/meine-abwesenheiten': verein.meineAbwesenheiten, 'profil/dateien': verein.dateien,
 };
 
 const merke = (k, v) => { try { if (v !== undefined) localStorage.setItem('tz-' + k, v); return localStorage.getItem('tz-' + k); } catch { return v ?? null; } };

@@ -504,3 +504,52 @@ button.kasten { cursor: pointer; font: inherit; font-weight: 800; }
 .mail-vorschau { border: 1px solid var(--linie); border-radius: 10px; padding: 14px; background: #fff; color: #000; max-height: 55vh; overflow: auto; margin-top: 10px; }
 .mail-vorschau table { width: 100%; }
 @media (min-width: 640px) { .antrag-form .felder.zwei { grid-template-columns: 1fr 1fr; } .antrag-form .felder.zwei > label:has(textarea) { grid-column: 1 / -1; } }
+
+/* ---------- Kaderraum-Ergänzungen ---------- */
+/* Dokumente */
+.dok-liste { list-style: none; padding: 0; margin: 0; }
+.dok-liste li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linie); flex-wrap: wrap; }
+.dok-liste li:last-child { border-bottom: 0; }
+.dok-icon { flex: none; width: 40px; height: 40px; border: 1.5px solid var(--text); border-radius: 6px; display: grid; place-items: center; font-size: .6rem; font-weight: 800; letter-spacing: .05em; }
+.dok .warn { font-style: normal; font-size: .72rem; font-weight: 800; text-transform: uppercase; border: 2px solid var(--text); border-radius: 999px; padding: 1px 8px; }
+.dok.abgelaufen .warn { background: var(--text); color: var(--grund); }
+.dok-bild { max-width: 100%; max-height: 65vh; display: block; margin: 0 auto; border: 1px solid var(--linie); border-radius: 8px; }
+/* Ziele */
+.ziel-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+.ziel-liste li { display: grid; gap: 4px; }
+.ziel-liste small { color: var(--grau); }
+.ziel-liste .knopf { justify-self: start; margin-top: 2px; }
+.ziel-kopf { display: flex; justify-content: space-between; gap: 10px; }
+.ziel-kopf span { font-weight: 800; font-variant-numeric: tabular-nums; }
+.fortschritt { height: 12px; border: 1.5px solid var(--text); border-radius: 999px; overflow: hidden; }
+.fortschritt i { display: block; height: 100%; background: var(--text); }
+.ziel-liste li.fertig .ziel-kopf strong { text-decoration: line-through; }
+/* Mitteilungen */
+.mitteilung.wichtig { border: 2px solid var(--text); }
+.mitteilung-text { line-height: 1.55; margin: 8px 0; }
+.leser summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
+.mitteilung-neu { border: 2px solid var(--text); }
+/* Fahrgemeinschaften */
+.fahrt { border: 1px solid var(--linie); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.fahrt-kopf { display: flex; justify-content: space-between; gap: 8px; }
+.fahrt-kopf span { font-weight: 800; }
+.fahrt small { color: var(--grau); display: block; }
+.mitfahrer { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.mitfahrer li { border: 1.5px solid var(--text); border-radius: 999px; padding: 2px 10px; font-size: .85rem; font-weight: 600; display: inline-flex; align-items: center; }
+.mitfahrer li.frei { border-style: dashed; color: var(--grau); font-weight: 400; }
+.mitfahrer .mini { min-width: 22px; min-height: 22px; margin-left: 4px; padding: 0; font-size: .7rem; }
+/* Aufgaben */
+.aufgaben { list-style: none; padding: 0; margin: 0; }
+.aufgabe { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--linie); }
+.aufgabe:last-child { border-bottom: 0; }
+.aufgabe .wer { text-decoration: none; }
+.aufgabe.erledigt strong { text-decoration: line-through; color: var(--grau); }
+.aufgabe.ueberfaellig small { color: var(--text); font-weight: 700; }
+/* Belastung */
+.saeulen.breit { height: 170px; }
+.saeulen .geplant span { background: transparent; border: 1.5px dashed var(--text); }
+.saeulen .jetzt small { color: var(--text); font-weight: 800; }
+.warnung-karte { border: 2px solid var(--text); }
+.saeulen.breit div { min-width: 26px; }
+.saeulen.breit b { font-size: .62rem; }
+.saeulen.breit small { font-size: .62rem; white-space: nowrap; }
