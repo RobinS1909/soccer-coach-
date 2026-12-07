@@ -8,6 +8,7 @@ import { wocheVon, inWoche, berechneWoche, wochenText, standardPlan, isoDatum, p
 import { zeigeTrainer } from './trainer.js';
 import { esc, $, frage as nachfrage, meldung } from './util.js';
 import { grosseFeier } from './feuerwerk.js';
+import { teilen } from './teilen.js';
 
 const app = document.getElementById('app');
 
@@ -36,6 +37,7 @@ async function start() {
     meldung(`Der Link aus der E-Mail funktioniert nicht (mehr): ${p.get('error_description')}. Bitte unter „Passwort vergessen?“ einen neuen anfordern.`);
   }
   window.addEventListener('hashchange', route);
+  document.getElementById('teilen-kopf')?.addEventListener('click', () => teilen(location.hash.startsWith('#/trainer') ? 'trainer' : 'app'));
   // Sicherheitsnetz: Fehler in Knöpfen nie stumm verschlucken, sondern verständlich melden
   window.addEventListener('unhandledrejection', (ev) => {
     ev.preventDefault();
@@ -389,7 +391,9 @@ async function zeigeUebung(u) {
       ${!darfAbhaken ? `<p class="klein mitte">Zum Abhaken erst <a href="#/">deinen Code eingeben</a>.</p>`
         : fertig ? `<p class="erledigt">✓ Diese Woche erledigt!</p><button class="link" id="rueck">Doch nicht erledigt? Rückgängig</button>`
         : !u.quiz ? `<button class="knopf" id="fertig">Geschafft! ✓</button>` : ''}
-    </div>`;
+    </div>
+    <button class="link mitte block" id="uebung-teilen">📤 Übung an Freunde schicken</button>`;
+  $('#uebung-teilen').addEventListener('click', () => teilen('uebung', u));
 
   $('#fertig')?.addEventListener('click', (ev) => {
     ev.currentTarget.disabled = true; // kein doppeltes Abhaken bei schnellem Doppel-Tipp
@@ -642,6 +646,7 @@ function zeigeInfo() {
       <h1>Über die App</h1>
       <p>Soccer Coach ist die Heimtrainings-App der U10 des SV Soltau von 1912 e.V.</p>
       <p><strong>Ansprechpartner:</strong> Robin Sedha (Trainer U10) · rs@svsoltau.de</p>
+      <button class="knopf" id="app-teilen">📣 App weiterempfehlen</button>
       <a class="knopf zweit" href="#/qr">📱 QR-Code zur App zeigen</a>
       <h2>Datenschutz in Kürze</h2>
       <ul>
@@ -654,6 +659,7 @@ function zeigeInfo() {
       ${!online ? `<button class="knopf zweit" id="loeschen">Meinen Fortschritt auf diesem Gerät löschen</button>` : ''}
       ${demo ? `<h2>Demo-Modus</h2><p class="klein">Alle Namen und Daten sind Beispiele und bleiben nur auf diesem Gerät.</p><button class="knopf zweit" id="demo-reset">Demo auf Anfang zurücksetzen</button>` : ''}
     </section>`;
+  $('#app-teilen').addEventListener('click', () => teilen('app'));
   $('#abmelden')?.addEventListener('click', async () => {
     if (!(await nachfrage('Wirklich abmelden? Zum Zurückholen brauchst du wieder deinen Code.', 'Abmelden'))) return;
     kind.abmelden();

@@ -3,6 +3,7 @@ import { demo, trainerSitzung, trainerLogin, trainerLogout, passwortVergessen, p
 import { daten as td } from './trainer-daten.js';
 import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung, sonstigeInWoche } from './regeln.js';
 import { esc, $, frage, meldung } from './util.js';
+import { teilen } from './teilen.js';
 
 // Knopf sperren, solange die Anfrage läuft – verhindert doppeltes Anlegen bei Doppel-Tipp
 async function gesperrt(knopf, fn) {
@@ -182,7 +183,8 @@ async function uebersicht(inhalt) {
     <section class="karte"><p class="zahl"><strong>${fertig}</strong> von ${kids.length} Kindern haben ihr Soll erfüllt</p>
     <div class="balken"><span style="width:${prozent}%"></span></div>
     <p class="klein">Team-Fortschritt: ${prozent} % · ${trainings.length} Training(s) eingetragen · Pflicht: ${p.basis.length} Einheiten · +2 je verpasstes Training</p>
-    ${kids.length ? '<button class="knopf zweit" id="whatsapp">📋 Wochenstand für WhatsApp kopieren</button>' : ''}</section>
+    ${kids.length ? '<button class="knopf zweit" id="whatsapp">📋 Wochenstand für WhatsApp kopieren</button>' : ''}
+    <button class="knopf zweit" id="app-teilen">📣 App weiterempfehlen</button></section>
     <div class="liste">${zeilen.map(({ k, erledigt, verpasst, eintraege, r }) => `
       <details class="kind-zeile ${r.fertig ? 'fertig' : ''}">
         <summary><span class="name">${esc(k.name)}</span><span class="mini-balken"><span style="width:${r.soll ? (r.ist / r.soll) * 100 : 0}%"></span></span><span class="wert">${r.ist}/${r.soll}${r.fertig ? ' ✓' : ''}</span></summary>
@@ -201,6 +203,7 @@ async function uebersicht(inhalt) {
     try { await td.sonstigeSetzen(b.dataset.ablehnen, 'abgelehnt', 0); } catch (e) { return meldung(e.message); }
     render();
   }));
+  $('#app-teilen')?.addEventListener('click', () => teilen('trainer'));
   $('#whatsapp')?.addEventListener('click', async () => {
     const text = wochenstandText({ kinderAnzahl: kids.length, fertig, prozent, wocheIso: woche, istAktuell: woche === wocheVon() });
     let kopiert = false;
