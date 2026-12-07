@@ -385,3 +385,17 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
   .popper { font-size: 3rem; }
 }
 .popper, .grosse-feier canvas { pointer-events: none; }
+
+/* Teilen */
+.teilen-kopf { margin-left: auto; flex: none; font: inherit; font-weight: 800; font-size: .9rem; color: var(--gelb); background: transparent; border: 2px solid var(--gelb); border-radius: 999px; padding: 7px 12px; cursor: pointer; }
+.teilen-kopf:active { background: var(--gelb); color: var(--schwarz); }
+.teilen-kopf ~ .demo-chip { margin-left: 8px; }
+.teilen-box .knopf { margin-top: 10px; }
+.teilen-box .knopf.whatsapp { background: #25d366; color: #000; }
+.teilen-link { width: 100%; margin-top: 10px; padding: 10px 12px; font: inherit; font-size: .85rem; color: var(--weiss); background: var(--schwarz); border: 1px solid var(--linie); border-radius: 10px; }
+.gf-box .knopf.zweit { margin-top: 10px; }
+@media (max-width: 360px) { .teilen-kopf { padding: 6px 9px; font-size: .8rem; } }
+.kopf div { min-width: 0; white-space: nowrap; }
+@media (max-width: 380px) { .kopf { gap: 8px; } .kopf .logo { width: 38px; height: 38px; } .kopf span { font-size: 1rem; } }
+.kopf div { overflow: hidden; }
+@media (max-width: 380px) { .kopf:has(.demo-chip) .teilen-wort { display: none; } }

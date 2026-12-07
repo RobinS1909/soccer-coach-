@@ -1,6 +1,7 @@
 // Große Feier, wenn das Wochenziel geschafft ist: Konfetti-Kanonen + Feuerwerk.
 // Reines Canvas – keine fremden Dienste, funktioniert offline.
 import { esc } from './util.js';
+import { teilen } from './teilen.js';
 
 const FARBEN = ['#FFD500', '#ffffff', '#2fbf71', '#ff5a5f', '#4da3ff', '#ff9f1c', '#c77dff'];
 const zufall = (a, b) => a + Math.random() * (b - a);
@@ -20,7 +21,8 @@ export function grosseFeier({ name = '', abzeichen = [] } = {}) {
         <div class="emoji-reihe" aria-hidden="true">${['🎉', '🏆', '⚽', '🥳', '🔥'].map((e, i) => `<span style="animation-delay:${0.5 + i * 0.15}s">${e}</span>`).join('')}</div>
         <p>${name ? `${esc(name)}, du` : 'Du'} hast alle Aufgaben dieser Woche erledigt. Weltklasse! ⚽</p>
         ${abzeichen.map((a) => `<div class="neues-abzeichen"><span>${a.icon}</span><div><strong>Neues Abzeichen!</strong><br>${esc(a.name)}</div></div>`).join('')}
-        <button class="knopf">Juhu! 🎉</button>
+        <button class="knopf" data-juhu>Juhu! 🎉</button>
+        <button class="knopf zweit" data-teilen>📣 Erfolg teilen</button>
       </div>`;
     document.body.appendChild(div);
     navigator.vibrate?.([120, 80, 120, 80, 300]);
@@ -108,7 +110,8 @@ export function grosseFeier({ name = '', abzeichen = [] } = {}) {
       div.remove();
       fertig();
     };
-    div.querySelector('button').addEventListener('click', zu);
-    div.querySelector('button').focus({ preventScroll: true });
+    div.querySelector('[data-juhu]').addEventListener('click', zu);
+    div.querySelector('[data-teilen]').addEventListener('click', () => teilen('erfolg'));
+    div.querySelector('[data-juhu]').focus({ preventScroll: true });
   });
 }
