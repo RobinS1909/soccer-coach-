@@ -399,3 +399,4 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 @media (max-width: 380px) { .kopf { gap: 8px; } .kopf .logo { width: 38px; height: 38px; } .kopf span { font-size: 1rem; } }
 .kopf div { overflow: hidden; }
 @media (max-width: 380px) { .kopf:has(.demo-chip) .teilen-wort { display: none; } }
+.teilen-box p { white-space: pre-line; }

@@ -9,22 +9,22 @@ export const APP_URL = 'https://training.svsoltau.de/';
 const TEXTE = {
   app: () => ({
     titel: 'SV Soltau – Soccer Coach',
-    text: '⚽ Heimtraining mit Spaß! Die U10 des SV Soltau trainiert mit der eigenen App „Soccer Coach“: kurze Übungen für zu Hause, Quiz zu Spielsituationen und Abzeichen. Schau mal rein:',
+    text: '⚽ Heimtraining mit Spaß! Die U10 des SV Soltau trainiert mit der eigenen App „Soccer Coach“: kurze Übungen für zu Hause, Quiz zu Spielsituationen und Abzeichen.\n\n👉 Jetzt mitmachen:',
     url: APP_URL,
   }),
   trainer: () => ({
     titel: 'SV Soltau – Soccer Coach',
-    text: 'Hallo! Für das Heimtraining unserer U10 nutzen wir beim SV Soltau eine eigene App: Übungen für zu Hause (5–10 Min.), Quiz zu Spielsituationen, Abzeichen und eine Wochenübersicht für das Trainerteam. Ohne Werbung, ohne Tracking, Server in der EU. Zum Anschauen (Übungen gehen auch ohne Code):',
+    text: 'Hallo! Für das Heimtraining unserer U10 nutzen wir beim SV Soltau eine eigene App: Übungen für zu Hause (5–10 Min.), Quiz zu Spielsituationen, Abzeichen und eine Wochenübersicht für das Trainerteam. Ohne Werbung, ohne Tracking, Server in der EU.\n\n👉 Jetzt reinschauen (Übungen gehen auch ohne Code):',
     url: APP_URL,
   }),
   erfolg: () => ({
     titel: 'Wochenziel geschafft! 🏆',
-    text: '🏆 Ich habe diese Woche alle meine Heimtrainings-Aufgaben geschafft! ⚽💪 Trainiert mit „Soccer Coach“ vom SV Soltau:',
+    text: '🏆 Ich habe diese Woche alle meine Heimtrainings-Aufgaben geschafft! ⚽💪\nHeimtraining mit „Soccer Coach“ vom SV Soltau.\n\n👉 Mach auch mit:',
     url: APP_URL,
   }),
   uebung: (u) => ({
     titel: u.titel,
-    text: `⚽ Übung „${u.titel}“ (${u.dauer} Min.) – probier sie aus! Aus der Heimtrainings-App des SV Soltau:`,
+    text: `⚽ Übung „${u.titel}“ (${u.dauer} Min.) – aus der Heimtrainings-App des SV Soltau.\n\n👉 Jetzt ausprobieren:`,
     url: `${APP_URL}#/uebung/${encodeURIComponent(u.id)}`,
   }),
 };
