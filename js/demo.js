@@ -67,7 +67,32 @@ export async function demoRpc(name, a) {
       verpasst: verpasst(db, k.id, a.p_woche),
       historie: db.erledigung.filter((e) => e.kind_id === k.id).map(({ uebung_id, datum }) => ({ uebung_id, datum })),
       sonstige: (db.sonstige || []).filter((x) => x.kind_id === k.id).map(({ kind_id, ...rest }) => rest).sort((x, y) => y.datum.localeCompare(x.datum)),
+      antrag: (db.antrag || []).find((x) => x.kind_id === k.id)?.status || null,
     };
+  }
+  if (name === 'kind_antrag') {
+    const k = kindPerCode(db, a.p_code);
+    const x = (db.antrag || []).find((e) => e.kind_id === k.id);
+    return x ? { status: x.status, daten: x.daten, hinweis: x.hinweis, eingereicht: x.eingereicht, gesendet_am: x.gesendet_am } : null;
+  }
+  if (name === 'kind_antrag_senden') {
+    const k = kindPerCode(db, a.p_code);
+    if (!a.p_daten?.kind?.vorname || !a.p_daten?.kind?.nachname || !/^\d{4}-\d{2}-\d{2}$/.test(a.p_daten?.kind?.geburtsdatum || '')) throw fehler('Bitte Vorname, Nachname und Geburtsdatum angeben');
+    if (!String(a.p_unterschrift || '').startsWith('data:image/png;base64,')) throw fehler('Unterschrift fehlt');
+    db.antrag = db.antrag || [];
+    const alt = db.antrag.find((e) => e.kind_id === k.id);
+    if (alt?.status === 'gesendet') throw fehler('Der Antrag wurde schon an den Verein geschickt');
+    db.antrag = db.antrag.filter((e) => e.kind_id !== k.id);
+    db.antrag.push({ id: alt?.id || id(), kind_id: k.id, status: 'offen', daten: a.p_daten, unterschrift: a.p_unterschrift, hinweis: null, eingereicht: new Date().toISOString(), gesendet_am: null });
+    sichern(db);
+    return 'offen';
+  }
+  if (name === 'kind_antrag_zurueckziehen') {
+    const k = kindPerCode(db, a.p_code);
+    const vorher = (db.antrag || []).length;
+    db.antrag = (db.antrag || []).filter((e) => !(e.kind_id === k.id && e.status !== 'gesendet'));
+    sichern(db);
+    return db.antrag.length < vorher;
   }
   if (name === 'kind_sonstige_eintragen') {
     const k = kindPerCode(db, a.p_code);
@@ -186,7 +211,14 @@ export const demoTrainer = {
     const x = (db.sonstige || []).find((e) => e.id === sid);
     if (x) { x.status = status; x.aufgaben = aufgaben; }
   }),
+  antraege: mitDb((db) => [...(db.antrag || [])].sort((x, y) => y.eingereicht.localeCompare(x.eingereicht))),
+  antragSetzen: mitDb((db, aid, felder) => {
+    const x = (db.antrag || []).find((e) => e.id === aid);
+    if (x) Object.assign(x, felder);
+  }),
+  antragLoeschen: mitDb((db, aid) => { db.antrag = (db.antrag || []).filter((e) => e.id !== aid); }),
   kindLoeschen: mitDb((db, kid) => {
+    db.antrag = (db.antrag || []).filter((x) => x.kind_id !== kid);
     db.kinder = db.kinder.filter((k) => k.id !== kid);
     db.erledigung = db.erledigung.filter((e) => e.kind_id !== kid);
     db.anwesenheit = db.anwesenheit.filter((a) => a.kind_id !== kid);

@@ -21,9 +21,10 @@ erledigt hat.
 | Erledigte Übung + Datum | Trainingsfortschritt |
 | Anwesenheit beim Mannschaftstraining | Berechnung der Heimeinheiten der Woche |
 | Freiwillig eingetragene „andere Übungen“ (Tag, Dauer, Stichpunkte) | damit auch Training ohne Handy zählt |
+| Nur beim freiwilligen Online-Antrag „Anmeldung & Spielerpass“: Angaben aus Mitgliedsantrag und Antrag auf Spielerlaubnis (u. a. Name, Geburtsdatum, Anschrift, Kontakt der Eltern, Unterschrift) | Weiterleitung per E-Mail an Passstelle (passstelle@svsoltau.de) und Geschäftsstelle (info@svsoltau.de); danach sofortige Löschung aus der App |
 
-**Nicht** gespeichert werden: Nachname, E-Mail-Adresse, Geburtsdatum, Fotos, Standort oder
-Gerätedaten. Es gibt **kein Tracking, keine Werbung und keine Analyse-Tools**.
+Für das Heimtraining **nicht** gespeichert werden: Nachname, E-Mail-Adresse, Geburtsdatum, Fotos, Standort oder
+Gerätedaten (Ausnahme: der freiwillige Online-Antrag, und nur bis zum Versand an den Verein). Es gibt **kein Tracking, keine Werbung und keine Analyse-Tools**.
 
 ## Wer hat Zugriff?
 - Ihr Kind sieht nur seine eigenen Daten.

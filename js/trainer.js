@@ -4,6 +4,7 @@ import { daten as td } from './trainer-daten.js';
 import { wocheVon, plusTage, isoDatum, ausIso, wochenText, berechneWoche, standardPlan, kw, auswertung, sonstigeInWoche } from './regeln.js';
 import { esc, $, frage, meldung } from './util.js';
 import { teilen } from './teilen.js';
+import { pdfsErstellen, mailText, mailOeffnen, herunterladen, EMPFAENGER, datumDe, ZAHLWEISE, NFV_ART, GESCHLECHT, brauchtInternational } from './antrag-pdf.js';
 
 // Knopf sperren, solange die Anfrage läuft – verhindert doppeltes Anlegen bei Doppel-Tipp
 async function gesperrt(knopf, fn) {
@@ -89,7 +90,7 @@ function zeigeLogin(meldung = '') {
 }
 
 async function render() {
-  const tabs = { uebersicht: 'Übersicht', auswertung: 'Auswertung', anwesenheit: 'Anwesenheit', plan: 'Wochenplan', kinder: 'Kinder', team: 'Team' };
+  const tabs = { uebersicht: 'Übersicht', auswertung: 'Auswertung', anwesenheit: 'Anwesenheit', plan: 'Wochenplan', kinder: 'Kinder', antraege: 'Anträge', team: 'Team' };
   el.innerHTML = `
     <div class="kopfzeile"><h1>Trainer</h1><div><a class="link" href="#/qr">QR-Code</a><button class="link" id="logout">Abmelden</button></div></div>
     <div class="tabs">${Object.entries(tabs).map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? 'aktiv' : ''}">${n}</button>`).join('')}</div>
@@ -103,6 +104,7 @@ async function render() {
     if (tab === 'plan') await plan(inhalt);
     if (tab === 'kinder') await kinder(inhalt);
     if (tab === 'team') await team(inhalt);
+    if (tab === 'antraege') await antraege(inhalt);
     if (tab === 'auswertung') await auswertungAnzeigen(inhalt);
   } catch (e) {
     if (e.status === 401 || !trainerSitzung()) return zeigeLogin('Bitte neu anmelden.');
@@ -143,13 +145,15 @@ function wochenstandText({ kinderAnzahl, fertig, prozent, wocheIso, istAktuell }
 // ---------- Übersicht ----------
 async function uebersicht(inhalt) {
   const bis = plusTage(woche, 7);
-  const [kids, erl, trainings, p, sonst] = await Promise.all([
+  const [kids, erl, trainings, p, sonst, antr] = await Promise.all([
     td.kinder(),
     td.erledigungen(woche, bis),
     td.trainings(woche, bis),
     ladePlan(woche),
     td.sonstige(plusTage(woche, -56), plusTage(isoDatum(), 2)),
+    td.antraege().catch(() => []),
   ]);
+  const offeneAntraege = antr.filter((x) => x.status === 'offen').length;
   const zeilen = kids.map((k) => {
     const erledigt = erl.filter((e) => e.kind_id === k.id).map((e) => e.uebung_id);
     const verpasst = trainings.filter((t) => t.anwesenheit.some((a) => a.kind_id === k.id && !a.anwesend)).length;
@@ -164,6 +168,7 @@ async function uebersicht(inhalt) {
   const summeSoll = zeilen.reduce((a, z) => a + z.r.soll, 0);
   const prozent = summeSoll ? Math.round((summeIst / summeSoll) * 100) : 0;
   inhalt.innerHTML = `
+    ${offeneAntraege ? `<button class="antrag-karte offen" id="zu-antraegen"><span class="antrag-icon">📝</span><span><strong>${offeneAntraege === 1 ? 'Neuer Antrag' : `${offeneAntraege} neue Anträge`} zum Prüfen</strong><br><span class="klein">Mitgliedsantrag / Spielerpass von Eltern</span></span><span class="pfeil">›</span></button>` : ''}
     ${offen.length ? `<section class="karte pruefen">
       <h2>📝 Andere Übungen prüfen <span class="zaehler">${offen.length}</span></h2>
       <p class="klein">Von den Eltern eingetragen (ohne App trainiert). Anerkennen = zählt als Wochenaufgabe(n).</p>
@@ -193,6 +198,7 @@ async function uebersicht(inhalt) {
         ${eintraege.length ? `<p class="klein">Andere Übungen: ${eintraege.map((x) => `${x.minuten} Min (${x.status === 'anerkannt' ? `✅ ${x.aufgaben}` : x.status === 'offen' ? '⏳' : '❌'}) – ${esc(x.text)}`).join(' · ')}</p>` : ''}
       </details>`).join('') || '<p>Noch keine Kinder angelegt.</p>'}</div>`;
   wochenWahlAktiv();
+  $('#zu-antraegen')?.addEventListener('click', () => { tab = 'antraege'; render(); });
   inhalt.querySelectorAll('[data-anerkennen]').forEach((b) => b.addEventListener('click', async () => {
     const n = Number(inhalt.querySelector(`[data-aufgaben="${b.dataset.anerkennen}"]`).value);
     try { await gesperrt(b, () => td.sonstigeSetzen(b.dataset.anerkennen, 'anerkannt', n)); } catch (e) { return meldung(e.message); }
@@ -430,6 +436,159 @@ function zeigeCodeListe(liste) {
 }
 
 // ---------- Team: Trainer freischalten, entfernen, eigenes Passwort ----------
+// ---------- Anträge: Mitgliedsantrag + Spielerpass ----------
+const ANTRAG_STATUS = { offen: '⏳ zu prüfen', zurueck: '✏️ bei den Eltern', gesendet: '✅ verschickt' };
+
+async function antraege(inhalt) {
+  const [liste, kids] = await Promise.all([td.antraege(), td.kinder()]);
+  const nameVon = Object.fromEntries(kids.map((k) => [k.id, k.name]));
+  const zeile = (a) => `
+    <button class="antrag-zeile ${a.status}" data-antrag="${esc(a.id)}" ${a.status === 'gesendet' ? 'disabled' : ''}>
+      <span><strong>${esc(a.daten ? `${a.daten.kind.vorname} ${a.daten.kind.nachname}` : nameVon[a.kind_id] || 'Kind')}</strong>
+      <span class="klein">App-Name: ${esc(nameVon[a.kind_id] || '?')} · ${a.status === 'gesendet' ? `verschickt am ${esc(new Date(a.gesendet_am).toLocaleDateString('de-DE'))}` : `eingereicht am ${esc(new Date(a.eingereicht).toLocaleDateString('de-DE'))}`}</span></span>
+      <span class="sonstige-status">${ANTRAG_STATUS[a.status]}</span>
+    </button>`;
+  const offen = liste.filter((a) => a.status !== 'gesendet');
+  const fertig = liste.filter((a) => a.status === 'gesendet');
+  inhalt.innerHTML = `
+    <section class="karte">
+      <h2>📝 Mitgliedsantrag & Spielerpass</h2>
+      <p class="klein">Eltern füllen beides in der App aus und unterschreiben mit dem Finger (Wochenansicht → „Anmeldung & Spielerpass“). Ihr prüft hier, dann öffnet sich euer Mail-Programm mit den fertig ausgefüllten Original-PDFs an <strong>${EMPFAENGER.join('</strong> und <strong>')}</strong>. Nach dem Versand werden die Angaben aus der App gelöscht.</p>
+    </section>
+    ${offen.length ? `<div class="liste">${offen.map(zeile).join('')}</div>` : '<p class="klein">Gerade keine offenen Anträge.</p>'}
+    ${fertig.length ? `<details class="karte"><summary><strong>Verschickt (${fertig.length})</strong></summary><div class="liste">${fertig.map(zeile).join('')}</div>
+      <p class="klein">Hier stehen nur noch Name und Datum – alle anderen Angaben sind gelöscht.</p></details>` : ''}`;
+  inhalt.querySelectorAll('[data-antrag]').forEach((b) => b.addEventListener('click', () => {
+    const a = liste.find((x) => x.id === b.dataset.antrag);
+    antragDetail(inhalt, a, nameVon[a.kind_id]);
+  }));
+}
+
+function antragDetail(inhalt, a, appName) {
+  const d = a.daten;
+  const k = d.kind;
+  const e = d.eltern || {};
+  const ja = (w) => (w ? 'ja' : 'nein');
+  const zeilen = [
+    ['Anträge', [d.antraege?.eintritt && 'Mitgliedsantrag', d.antraege?.nfv && 'Spielerlaubnis (NFV)'].filter(Boolean).join(' + ')],
+    ['Kind', `${k.vorname} ${k.nachname}`],
+    ['Geburtsdatum', datumDe(k.geburtsdatum)],
+    ['Geschlecht', GESCHLECHT[k.geschlecht]],
+    ['Staatsangehörigkeit', k.nationalitaet],
+    ...(k.geburtsort ? [['Geburtsort', k.geburtsort]] : []),
+    ['Anschrift', `${k.strasse}, ${k.plz} ${k.ort}`],
+    ['Erziehungsberechtigte(r)', e.name],
+    ['Handy', e.telefon],
+    ...(e.festnetz ? [['Festnetz', e.festnetz]] : []),
+    ['E-Mail', e.email],
+    ...(d.antraege?.eintritt ? [['Eintritt zum', datumDe(d.mitglied?.eintritt_zum)], ['Zahlungsweise', ZAHLWEISE[d.mitglied?.zahlweise]], ['Fotos Vereinsberichte', ja(d.einwilligung?.verein_fotos)]] : []),
+    ...(d.antraege?.nfv ? [['Spielerlaubnis', NFV_ART[d.nfv?.art]],
+      ...(d.nfv?.art === 'wechsel' ? [['Bisheriger Verein', d.nfv.alter_verein], ['Passnummer', d.nfv.passnr || '–'], ['Vollmacht Online-Abmeldung', ja(d.nfv.vollmacht)]] : []),
+      ...(d.nfv?.art === 'international' ? [['Letztes Land', d.nfv.land], ['Verein im Ausland', d.nfv.verein_ausland || '–'], ['FIFA-Verband', d.nfv.fifa_verband || '–']] : []),
+      ['Name auf FUSSBALL.DE', ja(d.einwilligung?.nfv_name)], ['Spielerfoto veröffentlichen', ja(d.einwilligung?.nfv_foto)]] : []),
+    ...(d.bemerkung ? [['Bemerkung', d.bemerkung]] : []),
+  ];
+  inhalt.innerHTML = `
+    <button class="zurueck" id="zur-liste">‹ Alle Anträge</button>
+    <section class="karte">
+      <h2>${esc(k.vorname)} ${esc(k.nachname)}</h2>
+      <p class="klein">App-Name: ${esc(appName || '?')} · eingereicht am ${esc(new Date(a.eingereicht).toLocaleDateString('de-DE'))} · ${ANTRAG_STATUS[a.status]}</p>
+      ${a.hinweis ? `<div class="hinweis">Euer Hinweis an die Eltern: ${esc(a.hinweis)}</div>` : ''}
+      <dl class="antrag-daten">${zeilen.map(([t, w]) => `<dt>${esc(t)}</dt><dd>${esc(w ?? '')}</dd>`).join('')}</dl>
+      <p class="klein">Unterschrift:</p>
+      <img class="unterschrift-bild" src="${esc(a.unterschrift)}" alt="Unterschrift der/des Erziehungsberechtigten">
+      ${d.antraege?.nfv && brauchtInternational(d) ? '<p class="klein">ℹ️ Zusatzangaben „international“ werden auf Seite 2 des NFV-Antrags eingetragen.</p>' : ''}
+    </section>
+    <div id="pdf-bereich"></div>
+    ${a.status === 'offen' ? '<button class="knopf" id="bestaetigen">✓ Bestätigen & PDFs erstellen</button>' : ''}
+    <button class="knopf zweit" id="nur-ansehen">📄 PDFs nur ansehen</button>
+    ${a.status === 'offen' ? '<button class="knopf zweit" id="zurueckgeben">↩ Zurück an die Eltern (mit Hinweis)</button>' : ''}
+    <button class="link rot mitte block" id="antrag-weg">Antrag löschen</button>`;
+
+  $('#zur-liste').addEventListener('click', () => render());
+  let dateien = null;
+  const erstellen = async (knopf) => {
+    if (dateien) return dateien;
+    const alt = knopf.textContent;
+    knopf.disabled = true;
+    knopf.textContent = '⏳ PDFs werden erstellt …';
+    try {
+      dateien = await pdfsErstellen(a);
+    } finally {
+      knopf.disabled = false;
+      knopf.textContent = alt;
+    }
+    $('#pdf-bereich').innerHTML = `<section class="karte"><h3>Fertige PDFs</h3>${dateien.map((f, i) => `
+      <div class="pdf-zeile"><span>📄 ${esc(f.name)}</span><a class="link" href="${URL.createObjectURL(f)}" target="_blank" rel="noopener">Öffnen</a><button class="link" data-laden="${i}">Speichern</button></div>`).join('')}
+      <p class="klein">Bitte kurz anschauen, ob alles stimmt.</p></section>`;
+    document.querySelectorAll('[data-laden]').forEach((b) => b.addEventListener('click', () => herunterladen(dateien[Number(b.dataset.laden)])));
+    return dateien;
+  };
+  $('#nur-ansehen').addEventListener('click', (ev) => erstellen(ev.currentTarget).catch((e) => meldung(e.message)));
+  $('#bestaetigen')?.addEventListener('click', async (ev) => {
+    try { await erstellen(ev.currentTarget); } catch (e) { return meldung(e.message); }
+    mailFenster(a, dateien);
+  });
+  $('#zurueckgeben')?.addEventListener('click', async () => {
+    const hinweis = await texteingabe('Was sollen die Eltern ändern?', 'z. B. Bitte die Staatsangehörigkeit ergänzen.');
+    if (!hinweis) return;
+    await gesperrt($('#zurueckgeben'), () => td.antragSetzen(a.id, { status: 'zurueck', hinweis }));
+    await meldung('Zurückgegeben. Die Eltern sehen euren Hinweis in der App, sobald sie sie öffnen.');
+    render();
+  });
+  $('#antrag-weg').addEventListener('click', async () => {
+    if (!(await frage('Antrag mit allen Angaben löschen? Die Eltern können danach einen neuen einreichen.', 'Löschen', true))) return;
+    await td.antragLoeschen(a.id);
+    render();
+  });
+}
+
+// Schritt 2: E-Mail öffnen (eigener Tipp nötig, damit das Handy das Teilen-Menü erlaubt)
+function mailFenster(a, dateien) {
+  const div = document.createElement('div');
+  div.className = 'feier';
+  div.innerHTML = `<div class="feier-box sonstige-form" role="dialog" aria-modal="true" aria-label="Antrag per E-Mail senden">
+    <h2>📧 Per E-Mail senden</h2>
+    <p class="klein">Empfänger (schon in die Zwischenablage kopiert – im Mail-Programm einfach ins Feld <strong>„An“</strong> einfügen):</p>
+    <p class="mail-empfaenger">${EMPFAENGER.map(esc).join('<br>')}</p>
+    <p class="klein">Im Teilen-Menü <strong>„Mail“</strong> wählen. Die ${dateien.length === 1 ? 'PDF ist' : `${dateien.length} PDFs sind`} schon angehängt, Betreff und Text stehen drin.</p>
+    <button class="knopf" id="mail-los">📧 Mail-Programm öffnen</button>
+    <button class="knopf zweit" id="mail-zu">Abbrechen</button>
+  </div>`;
+  document.body.appendChild(div);
+  const zu = () => div.remove();
+  $('#mail-zu', div).addEventListener('click', zu);
+  $('#mail-los', div).addEventListener('click', async () => {
+    const r = await mailOeffnen(dateien, mailText(a.daten));
+    if (r === 'abgebrochen') return;
+    zu();
+    // kurz warten, bis man aus dem Mail-Programm zurück ist
+    setTimeout(async () => {
+      const ok = await frage('Ist die E-Mail an Passstelle und Geschäftsstelle verschickt? Dann werden die Angaben jetzt aus der App gelöscht.', '✓ Ja, verschickt');
+      if (!ok) return;
+      await td.antragSetzen(a.id, { status: 'gesendet', daten: null, unterschrift: null, hinweis: null, gesendet_am: new Date().toISOString() });
+      await meldung('Erledigt! Die Eltern sehen in der App „an den Verein geschickt“. Denkt an das SEPA-Mandat auf Papier.');
+      render();
+    }, r === 'mailto' ? 1500 : 300);
+  });
+}
+
+function texteingabe(titel, platzhalter) {
+  return new Promise((fertig) => {
+    const div = document.createElement('div');
+    div.className = 'feier';
+    div.innerHTML = `<div class="feier-box sonstige-form" role="dialog" aria-modal="true">
+      <h2>${esc(titel)}</h2>
+      <textarea id="t-text" rows="4" maxlength="300" placeholder="${esc(platzhalter)}"></textarea>
+      <button class="knopf" id="t-ok">Senden</button>
+      <button class="knopf zweit" id="t-ab">Abbrechen</button></div>`;
+    document.body.appendChild(div);
+    $('#t-text', div).focus();
+    $('#t-ok', div).addEventListener('click', () => { const t = $('#t-text', div).value.trim(); if (!t) return; div.remove(); fertig(t); });
+    $('#t-ab', div).addEventListener('click', () => { div.remove(); fertig(''); });
+  });
+}
+
 async function team(inhalt) {
   const liste = await td.trainerListe();
   inhalt.innerHTML = `

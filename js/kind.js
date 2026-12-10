@@ -125,6 +125,7 @@ export async function ladeWoche(woche, standardWoche) {
     verpasst: daten.verpasst || 0,
     historie,
     sonstige: daten.sonstige || [],
+    antrag: daten.antrag || null,
     offline,
     planVomTrainer,
   };
@@ -183,3 +184,8 @@ export async function sonstigeEintragen({ datum, minuten, text }) {
 export async function sonstigeLoeschen(id) {
   return rpc('kind_sonstige_loeschen', { p_code: kindCode(), p_id: id });
 }
+
+// Anträge (Vereinseintritt + Spielerpass) – Eltern füllen aus, Trainer prüft und verschickt
+export const antragLaden = () => rpc('kind_antrag', { p_code: kindCode() });
+export const antragSenden = (daten, unterschrift) => rpc('kind_antrag_senden', { p_code: kindCode(), p_daten: daten, p_unterschrift: unterschrift });
+export const antragZurueckziehen = () => rpc('kind_antrag_zurueckziehen', { p_code: kindCode() });

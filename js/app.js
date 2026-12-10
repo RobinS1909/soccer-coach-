@@ -9,6 +9,7 @@ import { zeigeTrainer } from './trainer.js';
 import { esc, $, frage as nachfrage, meldung } from './util.js';
 import { grosseFeier } from './feuerwerk.js';
 import { teilen } from './teilen.js';
+import { zeigeAntrag } from './antrag.js';
 
 const app = document.getElementById('app');
 
@@ -91,6 +92,7 @@ async function route() {
     if (teil === 'abzeichen') return zeigeAbzeichen();
     if (teil === 'info') return zeigeInfo();
     if (teil === 'qr') return zeigeQr();
+    if (teil === 'antrag' && online) { setzeNav('woche'); return zeigeAntrag(app); }
     if (teil === 'trainer' && online) {
       setzeNav('trainer');
       return zeigeTrainer(app, daten, id);
@@ -157,6 +159,7 @@ async function zeigeWoche() {
     ${woche.verpasst > 0 ? '' : '<p class="klein">Freiwillig – wer mehr macht, wird besser!</p>'}
     <div class="liste">${extraListe.map((id) => uebungsKarte(nachId[id], set.has(id))).join('')}</div>` : ''}
     ${online && kind.kindCode() ? sonstigeBereich() : ''}
+    ${online && kind.kindCode() ? antragKarte(woche.antrag) : ''}
     <a class="knopf zweit" href="#/alle">Alle Übungen ansehen</a>
     ${!online ? `<p class="klein mitte">Dein Fortschritt wird nur auf diesem Gerät gespeichert.</p>` : ''}
   `;
@@ -187,6 +190,16 @@ async function zeigeWoche() {
 // ---------------- Andere Übungen ohne Handy (Eltern tragen ein, Trainer erkennt an) ----------------
 const STATUS = { offen: '⏳ wartet auf Trainer', anerkannt: '✅ anerkannt', abgelehnt: '❌ nicht anerkannt' };
 const tagText = (iso) => ausIso(iso).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+// Mitgliedsantrag + Spielerpass: Hinweis-Karte in der Wochenansicht
+function antragKarte(status) {
+  if (status === 'gesendet') return '';
+  const text = {
+    offen: '⏳ Euer Antrag ist eingereicht – das Trainerteam prüft ihn gerade.',
+    zurueck: '✏️ Das Trainerteam hat einen Hinweis zu eurem Antrag – bitte kurz anschauen.',
+  }[status] || 'Neu im Verein oder noch kein Spielerpass? Hier füllen die Eltern Mitgliedsantrag und Antrag auf Spielerlaubnis direkt in der App aus.';
+  return `<a class="antrag-karte ${status || ''}" href="#/antrag"><span class="antrag-icon">📝</span><span><strong>Anmeldung & Spielerpass</strong><br><span class="klein">${text}</span></span><span class="pfeil">›</span></a>`;
+}
 
 function sonstigeBereich() {
   const w = wocheVon();
@@ -651,6 +664,7 @@ function zeigeInfo() {
       <h2>Datenschutz in Kürze</h2>
       <ul>
         <li>Wir speichern nur: Vorname/Spitzname, erledigte Einheiten mit Datum, die Anwesenheit beim Training und freiwillig eingetragene andere Übungen (Tag, Dauer, Stichpunkte).</li>
+        <li>Nur wenn ihr den Antrag „Anmeldung & Spielerpass“ ausfüllt: Die Angaben (z. B. Name, Geburtsdatum, Anschrift, Unterschrift) bleiben nur so lange gespeichert, bis das Trainerteam den Antrag an den Verein geschickt hat – danach werden sie gelöscht.</li>
         <li>Keine E-Mail, kein Geburtsdatum, keine Fotos.</li>
         <li>Kein Tracking, keine Werbung, keine Analyse-Tools.</li>
         <li>Server in der EU. Kinder sehen nur ihre eigenen Daten.</li>
