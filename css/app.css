@@ -400,3 +400,41 @@ input[type="date"], input[type="time"] { -webkit-appearance: none; appearance: n
 .kopf div { overflow: hidden; }
 @media (max-width: 380px) { .kopf:has(.demo-chip) .teilen-wort { display: none; } }
 .teilen-box p { white-space: pre-line; }
+
+/* Anmeldung & Spielerpass */
+.antrag-karte { display: flex; align-items: center; gap: 12px; width: 100%; margin: 14px 0; padding: 14px 16px; text-align: left; font: inherit; color: var(--weiss); text-decoration: none; background: var(--flaeche); border: 2px solid var(--linie); border-radius: var(--radius); cursor: pointer; }
+.antrag-karte.offen, .antrag-karte.zurueck { border-color: var(--gelb); }
+.antrag-karte .antrag-icon { font-size: 1.8rem; flex: none; }
+.antrag-karte .pfeil { margin-left: auto; font-size: 1.6rem; color: var(--gelb); flex: none; }
+.antrag-form .zwei, .antrag-form .plz-ort { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.antrag-form .plz-ort { grid-template-columns: 7.5em 1fr; }
+.antrag-form .drei { display: grid; grid-template-columns: 4.6em 1fr 5.6em; gap: 8px; margin-top: -4px; }
+.antrag-form label > input:not([type=checkbox]):not([type=radio]), .antrag-form label > select, .antrag-form label > textarea { display: block; width: 100%; margin-top: 6px; }
+.antrag-form select { padding: 12px 8px; font: inherit; background: var(--schwarz); color: var(--weiss); border: 2px solid var(--linie); border-radius: 12px; width: 100%; }
+.antrag-form select:focus { outline: none; border-color: var(--gelb); }
+.antrag-form .wahl { display: grid; gap: 4px; }
+.antrag-form .wahl .check { margin: 6px 0; }
+.antrag-form label .klein { display: block; font-weight: 400; margin-top: 4px; }
+.antrag-form [hidden] { display: none !important; }
+@media (max-width: 380px) { .antrag-form .zwei { grid-template-columns: 1fr; gap: 0; } }
+.unterschrift-feld { position: relative; background: #fff; border-radius: 12px; border: 2px solid var(--gelb); margin-top: 8px; }
+.unterschrift-feld canvas { display: block; width: 100%; height: 170px; touch-action: none; cursor: crosshair; }
+.unterschrift-linie { position: absolute; left: 14px; right: 14px; bottom: 34px; border-bottom: 1.5px solid #9aa; color: #9aa; font-size: .9rem; line-height: 1; pointer-events: none; }
+.antrag-status { font-weight: 700; font-size: 1.05rem; padding: 12px 14px; border-radius: 12px; background: var(--flaeche-2); }
+.antrag-status.gesendet { color: #2fbf71; }
+.antrag-zeile { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--weiss); background: var(--flaeche); border: 1px solid var(--linie); border-radius: 12px; cursor: pointer; }
+.antrag-zeile > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.antrag-zeile .sonstige-status { margin-left: auto; flex: none; }
+.antrag-zeile.offen { border-color: var(--gelb); }
+.antrag-zeile:disabled { cursor: default; opacity: .75; }
+.antrag-daten { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 12px 0; }
+.antrag-daten dt { color: #bbb; font-size: .9rem; }
+.antrag-daten dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .antrag-daten { grid-template-columns: 1fr; gap: 0; } .antrag-daten dd { margin-bottom: 8px; } }
+.unterschrift-bild { display: block; width: 100%; max-width: 360px; background: #fff; border-radius: 10px; }
+.pdf-zeile { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--linie); }
+.pdf-zeile span { flex: 1 1 200px; overflow-wrap: anywhere; }
+.mail-empfaenger { font-weight: 800; color: var(--gelb); user-select: all; }
+.check > span { flex: 1 1 auto; min-width: 0; }
+.antrag-form .wahl { grid-template-columns: minmax(0, 1fr); }
+.antrag-form, .antrag-form .karte { min-width: 0; max-width: 100%; }

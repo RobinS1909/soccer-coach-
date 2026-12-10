@@ -399,3 +399,93 @@ grant execute on function public.kind_sonstige_loeschen(text, uuid) to anon, aut
 grant execute on function public.kind_daten(text, date) to anon, authenticated;
 grant select, insert, update, delete on public.sonstige_uebung to authenticated;
 notify pgrst, 'reload schema';
+
+-- ============================================================
+-- Anträge: Vereinseintritt + NFV-Spielerlaubnis (von Eltern ausgefüllt, vom Trainer geprüft)
+-- Die Angaben bleiben nur so lange gespeichert, bis der Trainer den Antrag verschickt hat.
+-- ============================================================
+create table if not exists public.antrag (
+  id uuid primary key default gen_random_uuid(),
+  kind_id uuid not null unique references public.kind (id) on delete cascade,
+  status text not null default 'offen' check (status in ('offen', 'zurueck', 'gesendet')),
+  daten jsonb,
+  unterschrift text,
+  hinweis text check (hinweis is null or char_length(hinweis) <= 300),
+  eingereicht timestamptz not null default now(),
+  gesendet_am timestamptz,
+  -- Nach dem Versand dürfen keine persönlichen Angaben mehr gespeichert sein
+  constraint antrag_nach_versand_leer check (status <> 'gesendet' or (daten is null and unterschrift is null))
+);
+alter table public.antrag enable row level security;
+drop policy if exists trainer_alles on public.antrag;
+create policy trainer_alles on public.antrag for all to authenticated using (public.ist_trainer()) with check (public.ist_trainer());
+revoke all on public.antrag from anon;
+grant select, update, delete on public.antrag to authenticated;
+
+create or replace function public.kind_antrag(p_code text) returns json
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  return (select json_build_object('status', status, 'daten', daten, 'hinweis', hinweis, 'eingereicht', eingereicht, 'gesendet_am', gesendet_am)
+          from public.antrag where kind_id = k);
+end $$;
+
+create or replace function public.kind_antrag_senden(p_code text, p_daten jsonb, p_unterschrift text) returns text
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  if p_daten is null or jsonb_typeof(p_daten) <> 'object' or pg_column_size(p_daten) > 20000 then
+    raise exception 'Angaben ungültig' using errcode = 'P0001';
+  end if;
+  if coalesce(btrim(p_daten #>> '{kind,vorname}'), '') = '' or coalesce(btrim(p_daten #>> '{kind,nachname}'), '') = ''
+     or coalesce(p_daten #>> '{kind,geburtsdatum}', '') !~ '^\d{4}-\d{2}-\d{2}$' then
+    raise exception 'Bitte Vorname, Nachname und Geburtsdatum angeben' using errcode = 'P0001';
+  end if;
+  if p_unterschrift is null or p_unterschrift not like 'data:image/png;base64,%' or char_length(p_unterschrift) not between 500 and 400000 then
+    raise exception 'Unterschrift fehlt' using errcode = 'P0001';
+  end if;
+  if exists (select 1 from public.antrag where kind_id = k and status = 'gesendet') then
+    raise exception 'Der Antrag wurde schon an den Verein geschickt' using errcode = 'P0001';
+  end if;
+  insert into public.antrag (kind_id, status, daten, unterschrift, hinweis, eingereicht)
+  values (k, 'offen', p_daten, p_unterschrift, null, now())
+  on conflict (kind_id) do update set status = 'offen', daten = excluded.daten, unterschrift = excluded.unterschrift, hinweis = null, eingereicht = now();
+  return 'offen';
+end $$;
+
+-- Eltern können einen noch nicht verschickten Antrag jederzeit zurückziehen (Daten werden gelöscht)
+create or replace function public.kind_antrag_zurueckziehen(p_code text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  delete from public.antrag where kind_id = k and status in ('offen', 'zurueck');
+  return found;
+end $$;
+
+-- Wochenansicht: Status des Antrags mitliefern (ohne Inhalte)
+create or replace function public.kind_daten(p_code text, p_woche date) returns json
+language plpgsql security definer set search_path = public as $$
+declare k uuid := public.kind_per_code(p_code);
+begin
+  return json_build_object(
+    'name', (select name from public.kind where id = k),
+    'plan', coalesce((select json_agg(json_build_object('uebung_id', uebung_id, 'art', art))
+                      from public.wochenplan where woche = p_woche), '[]'::json),
+    'verpasst', (select count(*) from public.anwesenheit a join public.training t on t.id = a.training_id
+                 where a.kind_id = k and not a.anwesend and t.datum >= p_woche and t.datum < p_woche + 7),
+    'historie', coalesce((select json_agg(json_build_object('uebung_id', uebung_id, 'datum', datum) order by datum)
+                          from public.erledigung where kind_id = k), '[]'::json),
+    'sonstige', coalesce((select json_agg(json_build_object('id', id, 'datum', datum, 'minuten', minuten, 'text', text, 'status', status, 'aufgaben', aufgaben) order by datum desc)
+                          from public.sonstige_uebung where kind_id = k and datum >= p_woche - 56), '[]'::json),
+    'antrag', (select status from public.antrag where kind_id = k)
+  );
+end $$;
+
+revoke execute on function public.kind_antrag(text) from public;
+revoke execute on function public.kind_antrag_senden(text, jsonb, text) from public;
+revoke execute on function public.kind_antrag_zurueckziehen(text) from public;
+grant execute on function public.kind_antrag(text) to anon, authenticated;
+grant execute on function public.kind_antrag_senden(text, jsonb, text) to anon, authenticated;
+grant execute on function public.kind_antrag_zurueckziehen(text) to anon, authenticated;
+grant execute on function public.kind_daten(text, date) to anon, authenticated;
+notify pgrst, 'reload schema';
