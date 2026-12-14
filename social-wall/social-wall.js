@@ -11,7 +11,8 @@
 (() => {
   'use strict';
 
-  const SCRIPT_BASE = document.currentScript ? new URL('.', document.currentScript.src).href : location.href;
+  // Basis für relative Pfade: Ordner dieser Skriptdatei; inline eingebettet (ohne src) die Seite selbst
+  const SCRIPT_BASE = document.currentScript && document.currentScript.src ? new URL('.', document.currentScript.src).href : location.href;
 
   const DEFAULTS = {
     feedUrl: 'api/fetch-feeds.php', // Live-Daten vom eigenen Server-Proxy
@@ -93,6 +94,9 @@
       return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
     } catch { return null; }
   }
+
+  /** Wie safeUrl, erlaubt für <img> zusätzlich eingebettete Rasterbilder/SVG (data:image/…), z. B. im Klick-Dummy. */
+  const safeImg = (value, base) => (typeof value === 'string' && /^data:image\/(png|jpe?g|gif|webp|svg\+xml)[;,]/i.test(value) ? value : safeUrl(value, base));
 
   function embedUrl(value, platform) {
     const u = safeUrl(value);
@@ -282,7 +286,7 @@
       const date = new Date(p.publishedAt);
       if (Number.isNaN(+date)) return null;
       const mediaType = ['image', 'video', 'carousel', 'text'].includes(p.mediaType) ? p.mediaType : 'text';
-      const thumb = safeUrl(p.thumbnailUrl, base);
+      const thumb = safeImg(p.thumbnailUrl, base);
       const portraitDefault = p.platform === 'tiktok' || (p.platform === 'instagram' && mediaType === 'video');
       const ratio = RATIOS[p.aspectRatio] ? p.aspectRatio
         : mediaType === 'video' ? (portraitDefault ? '9:16' : '16:9') : '1:1';
@@ -292,13 +296,13 @@
         platform: p.platform,
         author: String(p.authorName || PLATFORMS[p.platform].name),
         handle: p.authorHandle ? String(p.authorHandle) : '',
-        avatar: safeUrl(p.authorAvatar, base),
+        avatar: safeImg(p.authorAvatar, base),
         date,
         mediaType: thumb ? mediaType : 'text',
         ratio,
         thumb,
-        full: safeUrl(p.mediaUrl, base) || thumb,
-        slides: Array.isArray(p.slides) ? p.slides.map((s) => safeUrl(s, base)).filter(Boolean) : [],
+        full: safeImg(p.mediaUrl, base) || thumb,
+        slides: Array.isArray(p.slides) ? p.slides.map((s) => safeImg(s, base)).filter(Boolean) : [],
         embed: embedUrl(p.embedUrl, p.platform),
         alt: p.altText ? String(p.altText) : '',
         caption,
