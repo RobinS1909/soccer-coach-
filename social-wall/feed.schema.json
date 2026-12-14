@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://training.svsoltau.de/social-wall/feed.schema.json",
+  "title": "Social Wall Feed",
+  "description": "Einheitliches Format für Beiträge von Facebook, Instagram, TikTok und YouTube. Relative URLs gelten relativ zur Feed-Datei.",
+  "type": "object",
+  "required": ["posts"],
+  "properties": {
+    "meta": {
+      "type": "object",
+      "properties": {
+        "version": { "type": "integer", "const": 1 },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "demo": { "type": "boolean", "description": "true = Beispieldaten; das Frontend verschiebt die Zeitstempel auf „heute“ und zeigt einen Demo-Hinweis." },
+        "stale": { "type": "boolean", "description": "true = Aktualisierung fehlgeschlagen, älterer Cache wird ausgeliefert." },
+        "errors": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "posts": { "type": "array", "items": { "$ref": "#/$defs/post" } }
+  },
+  "$defs": {
+    "url": { "type": ["string", "null"], "maxLength": 2048 },
+    "post": {
+      "type": "object",
+      "required": ["id", "platform", "authorName", "publishedAt", "mediaType", "permalink"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "description": "Eindeutig über alle Plattformen, z. B. „ig_1789…“." },
+        "platform": { "enum": ["facebook", "instagram", "tiktok", "youtube"] },
+        "authorName": { "type": "string" },
+        "authorHandle": { "type": ["string", "null"] },
+        "authorAvatar": { "$ref": "#/$defs/url" },
+        "publishedAt": { "type": "string", "format": "date-time" },
+        "mediaType": { "enum": ["image", "video", "carousel", "text"] },
+        "aspectRatio": { "enum": ["9:16", "16:9", "1:1", "4:5", null], "description": "Optional. Fehlt der Wert, leitet das Frontend ihn aus Plattform und Medientyp ab." },
+        "thumbnailUrl": { "$ref": "#/$defs/url", "description": "Vorschaubild – sollte vom eigenen Server kommen (der Proxy kopiert es dorthin)." },
+        "mediaUrl": { "$ref": "#/$defs/url", "description": "Volles Bild (Bild-/Karussell-Beiträge) vom eigenen Server." },
+        "slides": { "type": "array", "items": { "type": "string" }, "description": "Optional: Bilder eines Karussells." },
+        "embedUrl": { "$ref": "#/$defs/url", "description": "Player-URL des Netzwerks; wird erst nach Klick (2-Klick-Lösung) geladen." },
+        "altText": { "type": ["string", "null"], "description": "Optional: Bildbeschreibung. Fehlt sie, erzeugt das Frontend eine aus Typ, Account und Text." },
+        "caption": { "type": ["string", "null"] },
+        "likes": { "type": ["integer", "null"], "minimum": 0 },
+        "permalink": { "type": "string" },
+        "pinned": { "type": "boolean", "default": false },
+        "tags": { "type": "array", "items": { "type": "string" }, "default": [] }
+      }
+    }
+  }
+}

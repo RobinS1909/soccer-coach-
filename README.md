@@ -24,6 +24,7 @@ Heimtrainings-App (PWA) für die U10 des SV Soltau von 1912 e.V.
 | `sw.js`, `manifest.webmanifest` | Offline-Funktion, Installierbarkeit |
 | `docs/EINRICHTUNG.md` | Schritt-für-Schritt-Anleitung |
 | `docs/Datenschutz-Elterninfo.md` | Entwurf Elterninfo + Einwilligung |
+| `social-wall/` | **Social Wall** (Instagram, TikTok, Facebook, YouTube) zum Einbetten auf der Vereinsseite – Anleitung in `social-wall/README.md` |
 
 ## Technik – kurz begründet
 - **Reines HTML/CSS/JavaScript ohne Build-Schritt:** Jede Datei lässt sich direkt auf GitHub am

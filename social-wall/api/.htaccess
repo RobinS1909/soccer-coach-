@@ -1,0 +1,8 @@
+# Apache: Zugangsdaten und Cache nie ausliefern (nginx: siehe README.md)
+Options -Indexes
+<FilesMatch "^config.*\.php$">
+    Require all denied
+</FilesMatch>
+<IfModule mod_alias.c>
+    RedirectMatch 404 /cache(/|$)
+</IfModule>

@@ -1,0 +1,4 @@
+# Zugangsdaten und Laufzeitdaten des API-Proxys nie einchecken
+api/config.php
+api/cache/
+api/media/
