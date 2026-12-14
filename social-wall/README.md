@@ -10,7 +10,7 @@ gehalten: **ein Skript, ein Stylesheet, eine PHP-Datei.** Skript und Stylesheet 
 | `index.html` | Demo-Seite mit Einbettungsbeispiel |
 | `social-wall.js` | Klasse `SocialWall`: Laden (mit Fallback), Filter, Suche, Layouts, Lightbox, 2-Klick-Einwilligung |
 | `social-wall.css` | Design-Tokens, 1–4 Spalten, Masonry/Grid/Karussell, Lightbox, 2-Klick-Overlay, Dunkelmodus |
-| `feed.json` | Demodaten: 16 fiktive Beiträge der „Samtgemeinde Musterhausen“ aus allen vier Netzwerken, Bilder lokal in `demo/` |
+| `feed.json` | Demodaten: 16 frei erfundene Beispielbeiträge für die Samtgemeinde Amelinghausen aus allen vier Netzwerken, Bilder lokal in `demo/` |
 | `feed.schema.json` | JSON-Schema des einheitlichen Formats |
 | `api/fetch-feeds.php` | Server-Proxy: fragt die offiziellen APIs ab, cacht 15 Minuten, kopiert Vorschaubilder auf den eigenen Server |
 | `api/config.example.php` | Vorlage für die Zugangsdaten |
@@ -19,9 +19,10 @@ gehalten: **ein Skript, ein Stylesheet, eine PHP-Datei.** Skript und Stylesheet 
 `http://localhost:8080/social-wall/` öffnen. Ohne PHP greift die Wall automatisch auf `feed.json` zurück und
 zeigt den Hinweis „Demodaten“.
 
-**Platzhalter ersetzen:** „Samtgemeinde Musterhausen“ steht nur in den Demodaten (`feed.json`), in `index.html`
-und als Beispiel-Domain in `api/config.example.php`. Im Live-Betrieb kommen Namen, Profilbilder und Beiträge
-automatisch aus den echten Konten.
+**Demodaten:** Die Beiträge in `feed.json` sind erfunden. Auch die Account-Namen (`@demo.amelinghausen` …) und die
+Video-IDs sind Platzhalter. Im Live-Betrieb kommen Namen, Profilbilder und Beiträge automatisch aus den echten
+Konten der Samtgemeinde. Die Demo-Seite sollte nicht öffentlich erreichbar sein, damit niemand die Beispiele
+für echte Meldungen hält.
 
 ---
 
@@ -92,7 +93,7 @@ Voraussetzung: **PHP ≥ 8.1 mit curl.**
 Kommunale Websites laufen oft im CMS eines IT-Dienstleisters, auf dem keine eigenen PHP-Skripte erlaubt sind.
 Dann gibt es zwei Wege:
 - Der Dienstleister stellt den Proxy auf seinem Server bereit. Es ist eine einzelne Datei ohne Abhängigkeiten.
-- Der Proxy läuft auf einem kleinen eigenen Webspace bzw. einer Subdomain (z. B. `social.samtgemeinde-….de`),
+- Der Proxy läuft auf einem kleinen eigenen Webspace bzw. einer Subdomain (z. B. `social.amelinghausen.de`),
   und die Wall im CMS lädt von dort (`data-feed` mit voller URL, CMS-Domain in `allowed_origins` eintragen).
   Der Server sollte in der EU stehen.
 
@@ -256,7 +257,7 @@ eine Sicherheitsgrenze des Browsers.
   "meta": { "version": 1, "generatedAt": "2026-12-14T12:00:00Z" },
   "posts": [{
     "id": "yt_abc123", "platform": "youtube",
-    "authorName": "Samtgemeinde Musterhausen", "authorHandle": "@sg-musterhausen", "authorAvatar": "media/yt-avatar.jpg",
+    "authorName": "Samtgemeinde Amelinghausen", "authorHandle": "@amelinghausen", "authorAvatar": "media/yt-avatar.jpg",
     "publishedAt": "2026-12-13T15:00:00Z", "mediaType": "video", "aspectRatio": "16:9",
     "thumbnailUrl": "media/yt_abc123.jpg", "mediaUrl": null,
     "embedUrl": "https://www.youtube-nocookie.com/embed/abc123",

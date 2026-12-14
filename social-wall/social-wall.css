@@ -191,7 +191,7 @@
 .sw-author { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-width: 0; }
 .sw-avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; flex: none; background: var(--sw-border); }
 .sw-author__text { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-.sw-author__name { font-weight: 700; font-size: .92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sw-author__name { font-weight: 700; font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; } /* lange Absendernamen vollständig zeigen */
 .sw-meta { color: var(--sw-muted); font-size: .8rem; line-height: 1.3; overflow-wrap: anywhere; } /* lange Behörden-Handles umbrechen */
 .sw-platform {
   display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;

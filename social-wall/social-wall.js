@@ -170,7 +170,7 @@
       r.dataset.theme = this.opts.theme;
       r.replaceChildren();
 
-      this.demoBadge = h('span', { class: 'sw-demo', hidden: true, text: 'Demodaten' });
+      this.demoBadge = h('span', { class: 'sw-demo', hidden: true, text: 'Demodaten – erfundene Beispiele' });
       const head = h('div', { class: 'sw-head' }, h('h2', { class: 'sw-title', text: this.opts.title }), this.demoBadge);
 
       this.filterBox = h('div', { class: 'sw-filters', role: 'group', 'aria-label': 'Nach Netzwerk filtern' });
