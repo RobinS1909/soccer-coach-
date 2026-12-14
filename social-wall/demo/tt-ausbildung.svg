@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8283a"/><stop offset="1" stop-color="#7d1422"/></linearGradient></defs>
+<rect width="360" height="640" fill="url(#g)"/>
+<path fill="#fff" fill-opacity=".9" d="M82.8 222.07999999999998L180 163.76L277.2 222.07999999999998Z"/><rect x="99" y="231.8" width="19.44" height="77.76" fill="#fff" fill-opacity=".9"/><rect x="134.64" y="231.8" width="19.44" height="77.76" fill="#fff" fill-opacity=".9"/><rect x="170.28" y="231.8" width="19.44" height="77.76" fill="#fff" fill-opacity=".9"/><rect x="205.92000000000002" y="231.8" width="19.44" height="77.76" fill="#fff" fill-opacity=".9"/><rect x="241.56" y="231.8" width="19.44" height="77.76" fill="#fff" fill-opacity=".9"/><rect x="76.32" y="312.8" width="207.36" height="16.200000000000003" fill="#fff"/>
+<text x="180" y="596.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="28.8" fill="#fff">Ausbildung im Rathaus</text>
+</svg>

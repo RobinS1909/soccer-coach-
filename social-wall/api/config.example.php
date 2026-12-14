@@ -5,7 +5,7 @@
  * 1. Diese Datei nach config.php kopieren (config.php ist per .gitignore vom Repository ausgeschlossen).
  * 2. Zugangsdaten eintragen – ODER als Umgebungsvariablen setzen (siehe getenv-Aufrufe).
  * 3. Am sichersten: config.php AUSSERHALB des Webroots ablegen und den Pfad über die
- *    Umgebungsvariable SW_CONFIG angeben, z. B. in .htaccess:  SetEnv SW_CONFIG /home/verein/sw-config.php
+ *    Umgebungsvariable SW_CONFIG angeben, z. B. in .htaccess:  SetEnv SW_CONFIG /var/www/private/sw-config.php
  *
  * Nicht ausgefüllte Netzwerke werden einfach übersprungen.
  */
@@ -15,7 +15,7 @@ return [
     'per_source'  => 20,   // Beiträge pro Netzwerk (TikTok: max. 20)
 
     // Webseiten, die die Wall von einer ANDEREN Domain einbinden (CORS). Gleiche Domain: leer lassen.
-    'allowed_origins' => ['https://www.svsoltau.de'],
+    'allowed_origins' => ['https://www.samtgemeinde-musterhausen.de'], // Platzhalter: eigene Domain eintragen
 
     // Beiträge, die oben angeheftet werden (IDs im Feed-Format, z. B. 'ig_17912345678901234', 'yt_dQw4w9WgXcQ')
     'pinned' => [],
@@ -44,7 +44,7 @@ return [
         'client_key'    => getenv('SW_TT_CLIENT_KEY') ?: '',
         'client_secret' => getenv('SW_TT_CLIENT_SECRET') ?: '',
         'refresh_token' => getenv('SW_TT_REFRESH_TOKEN') ?: '',
-        'handle'        => '@svsoltau', // wird angezeigt; die Basis-API liefert keinen Benutzernamen
+        'handle'        => '@rathaus.musterhausen', // wird angezeigt; die Basis-API liefert keinen Benutzernamen
     ],
 
     /* ---------- YouTube (Data API v3) ----------

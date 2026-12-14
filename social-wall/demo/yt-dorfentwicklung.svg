@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c6"/><stop offset="1" stop-color="#d9c08f"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#g)"/>
+<path fill="#14213d" fill-opacity=".9" d="M206.6 179.28V101.52L242.24 62.64L277.88 101.52V179.28Z"/><path fill="#14213d" fill-opacity=".9" d="M284.36 179.28V82.08L320 43.2L355.64 82.08V179.28Z"/><path fill="#14213d" fill-opacity=".9" d="M362.12 179.28V101.52L397.76 62.64L433.4 101.52V179.28Z"/>
+<text x="320" y="316.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="28.8" fill="#14213d">Dorfentwicklung</text>
+</svg>

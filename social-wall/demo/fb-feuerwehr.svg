@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8283a"/><stop offset="1" stop-color="#7d1422"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#g)"/>
+<path fill="#fff" fill-opacity=".9" d="M222.8 146.88C222.8 30.239999999999995 417.2 30.239999999999995 417.2 146.88Z"/><rect x="196.88" y="140.4" width="246.24" height="22.68" rx="9.72" fill="#fff"/>
+<text x="320" y="316.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="28.8" fill="#fff">Rauchmelder retten Leben</text>
+</svg>

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://training.svsoltau.de/social-wall/feed.schema.json",
+  "$id": "urn:social-wall:feed:v1",
   "title": "Social Wall Feed",
   "description": "Einheitliches Format für Beiträge von Facebook, Instagram, TikTok und YouTube. Relative URLs gelten relativ zur Feed-Datei.",
   "type": "object",

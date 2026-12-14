@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0055a4"/><stop offset="1" stop-color="#003a70"/></linearGradient></defs>
+<rect width="360" height="640" fill="url(#g)"/>
+<path d="M69.83999999999999 196.16C147.6 157.28 212.4 235.04 290.16 196.16" fill="none" stroke="#fff" stroke-width="9.72" stroke-opacity="0.6"/><path d="M69.83999999999999 228.56C147.6 189.68 212.4 267.44 290.16 228.56" fill="none" stroke="#fff" stroke-width="9.72" stroke-opacity="0.7"/><path d="M69.83999999999999 260.96C147.6 222.07999999999998 212.4 299.84000000000003 290.16 260.96" fill="none" stroke="#fff" stroke-width="9.72" stroke-opacity="0.8"/><path d="M69.83999999999999 293.36C147.6 254.48 212.4 332.24 290.16 293.36" fill="none" stroke="#fff" stroke-width="9.72" stroke-opacity="0.9"/>
+<text x="180" y="596.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="28.8" fill="#fff">Glasfaser in 60 s</text>
+</svg>

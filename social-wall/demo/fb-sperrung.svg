@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c6"/><stop offset="1" stop-color="#d9c08f"/></linearGradient></defs>
+<rect width="480" height="480" fill="url(#g)"/>
+<rect x="67.19999999999999" y="109.44" width="34.56" height="60.480000000000004" fill="#c8283a" transform="skewX(-20)"/><rect x="136.32" y="109.44" width="34.56" height="60.480000000000004" fill="#fff" transform="skewX(-20)"/><rect x="205.44" y="109.44" width="34.56" height="60.480000000000004" fill="#c8283a" transform="skewX(-20)"/><rect x="274.56" y="109.44" width="34.56" height="60.480000000000004" fill="#fff" transform="skewX(-20)"/><rect x="343.68" y="109.44" width="34.56" height="60.480000000000004" fill="#c8283a" transform="skewX(-20)"/><rect x="93.12" y="100.8" width="293.76" height="77.76" fill="none" stroke="#14213d" stroke-width="12.96"/><rect x="110.39999999999998" y="178.56" width="17.28" height="77.76" fill="#14213d"/><rect x="352.32" y="178.56" width="17.28" height="77.76" fill="#14213d"/>
+<text x="240" y="422.4" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="38.4" fill="#14213d">Vollsperrung</text>
+</svg>

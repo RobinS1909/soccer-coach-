@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c6"/><stop offset="1" stop-color="#d9c08f"/></linearGradient></defs>
+<rect width="360" height="640" fill="url(#g)"/>
+<path fill="#14213d" fill-opacity=".9" d="M180 319.28C50.39999999999998 235.04 108.72 137.83999999999997 180 202.64C251.28 137.83999999999997 309.6 235.04 180 319.28Z"/>
+<text x="180" y="596.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="28.8" fill="#14213d">Das Standesamt</text>
+</svg>

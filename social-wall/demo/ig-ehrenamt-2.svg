@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0055a4"/><stop offset="1" stop-color="#003a70"/></linearGradient></defs>
+<rect width="480" height="480" fill="url(#g)"/>
+<path fill="#fff" fill-opacity=".9" d="M240 31.679999999999993L267.9315551889383 105.55551242730249L346.82266791027166 109.2912111918059L285.1942056543457 158.6844875726975L306.02003953749056 234.8687888081941L240 191.52L173.97996046250944 234.8687888081941L194.8057943456543 158.6844875726975L133.17733208972834 109.29121119180593L212.06844481106168 105.5555124273025Z"/>
+<text x="240" y="422.4" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="38.4" fill="#fff">Ehrenamtsabend · 2/3</text>
+</svg>

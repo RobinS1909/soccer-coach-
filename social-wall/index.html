@@ -3,38 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Social Wall – SV Soltau von 1912 e.V.</title>
-  <meta name="description" content="Beiträge des SV Soltau von Instagram, TikTok, Facebook und YouTube auf einen Blick.">
+  <title>Aktuelles aus den sozialen Netzwerken – Samtgemeinde Musterhausen</title>
+  <meta name="description" content="Beiträge der Samtgemeinde Musterhausen von Instagram, TikTok, Facebook und YouTube auf einen Blick.">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <link rel="icon" href="../icons/logo-klein.png" type="image/png">
   <!-- Optional: Stylesheet direkt einbinden (sonst lädt social-wall.js es automatisch nach) -->
   <link rel="stylesheet" href="social-wall.css">
   <style>
     /* Nur für diese Demo-Seite – nicht Teil der Komponente */
-    body { margin: 0; font-family: system-ui, sans-serif; background: #e9e9e6; color: #141414; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #e8ecf1; color: #14181f; }
     .seite { max-width: 1280px; margin: 0 auto; padding: 24px 16px 48px; }
     .seite > h1 { font-size: 1.6rem; margin: 0 0 4px; }
-    .seite > p { margin: 0 0 20px; color: #4a4a4a; }
+    .seite > p { margin: 0 0 20px; color: #4a515a; }
     .hinweis { margin-top: 32px; padding: 16px; background: #fff; border-radius: 12px; font-size: .92rem; }
     .hinweis code, .hinweis pre { font-size: .85rem; }
-    .hinweis pre { overflow-x: auto; background: #f3f3f1; padding: 12px; border-radius: 8px; }
+    .hinweis pre { overflow-x: auto; background: #f4f6f9; padding: 12px; border-radius: 8px; }
   </style>
 </head>
 <body>
   <main class="seite">
-    <h1>SV Soltau in den sozialen Netzwerken</h1>
-    <p>Demo der Social Wall. Ohne Server-Proxy werden automatisch die Beispieldaten aus <code>feed.json</code> gezeigt.</p>
+    <h1>Die Samtgemeinde in den sozialen Netzwerken</h1>
+    <p>Demo der Social Wall mit fiktiven Beispielbeiträgen der „Samtgemeinde Musterhausen“. Ohne Server-Proxy werden automatisch die Beispieldaten aus <code>feed.json</code> gezeigt.</p>
 
     <!-- ===== Einbettung: Container + Skript. Mehr ist nicht nötig. ===== -->
     <div id="social-wall"
-         data-title="Neues vom SV Soltau"
+         data-title="Aktuelles aus der Samtgemeinde"
          data-feed="api/fetch-feeds.php"
          data-fallback="feed.json"
          data-layout="masonry"
          data-page-size="8"
          data-theme="light"
          data-privacy-url="/datenschutz">
-      <noscript>Die Social Wall benötigt JavaScript. Sie finden uns auch direkt auf Instagram, TikTok, Facebook und YouTube.</noscript>
+      <noscript>Die Social Wall benötigt JavaScript. Sie finden die Samtgemeinde auch direkt auf Instagram, TikTok, Facebook und YouTube.</noscript>
     </div>
     <script src="social-wall.js" defer></script>
     <!-- ================================================================= -->
@@ -43,7 +42,7 @@
       <h2 id="einbau">So binden Sie die Wall in Ihr CMS ein</h2>
       <pre><code>&lt;div id="social-wall" data-feed="/social-wall/api/fetch-feeds.php" data-fallback="none"&gt;&lt;/div&gt;
 &lt;script src="/social-wall/social-wall.js" defer&gt;&lt;/script&gt;</code></pre>
-      <p>Farben anpassen: <code>.sw-root { --sw-primary: #0055a4; --sw-accent: #e63946; }</code> ·
+      <p>Farben anpassen: <code>.sw-root { --sw-primary: #0055a4; --sw-accent: #c8283a; }</code> ·
          Dunkelmodus: <code>data-theme="dark"</code> oder <code>"auto"</code>.
          Dunkel testen: <button type="button" id="theme">Modus wechseln</button></p>
     </section>

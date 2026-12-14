@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd500"/><stop offset="1" stop-color="#f2a900"/></linearGradient></defs>
-<rect width="360" height="640" fill="url(#g)"/>
-<g transform="translate(180 233.60000000000002) scale(.8) translate(-180 -320)"><g><circle cx="180" cy="302" r="72" fill="#fff" stroke="#000" stroke-width="5.142857142857143"/><polygon points="180,275 205.67852593996915,293.6565411518764 195.87020181189678,323.8434588481236 164.12979818810322,323.8434588481236 154.32147406003085,293.6565411518764" fill="#000"/></g></g>
-<text x="180" y="596.8" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="30.6" fill="#000">Saisonauftakt</text>
-</svg>

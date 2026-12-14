@@ -1,6 +1,7 @@
 # Social Wall – Instagram · TikTok · Facebook · YouTube
 
-Bündelt die Beiträge des Vereins aus vier Netzwerken in einem einheitlichen Design. Die Wall ist schlank
+Bündelt die Beiträge der Samtgemeinde aus vier Netzwerken in einem einheitlichen Design. Sie ist für die
+Einbindung in die kommunale Website gedacht (Startseite, „Aktuelles“, Pressebereich). Die Wall ist schlank
 gehalten: **ein Skript, ein Stylesheet, eine PHP-Datei.** Skript und Stylesheet sind zusammen ca. 18 KB groß
 (gzip). Es gibt keine Frameworks, keinen Build-Schritt und kein npm.
 
@@ -9,7 +10,7 @@ gehalten: **ein Skript, ein Stylesheet, eine PHP-Datei.** Skript und Stylesheet 
 | `index.html` | Demo-Seite mit Einbettungsbeispiel |
 | `social-wall.js` | Klasse `SocialWall`: Laden (mit Fallback), Filter, Suche, Layouts, Lightbox, 2-Klick-Einwilligung |
 | `social-wall.css` | Design-Tokens, 1–4 Spalten, Masonry/Grid/Karussell, Lightbox, 2-Klick-Overlay, Dunkelmodus |
-| `feed.json` | Demodaten: 16 Beiträge aus allen vier Netzwerken, Bilder lokal in `demo/` |
+| `feed.json` | Demodaten: 16 fiktive Beiträge der „Samtgemeinde Musterhausen“ aus allen vier Netzwerken, Bilder lokal in `demo/` |
 | `feed.schema.json` | JSON-Schema des einheitlichen Formats |
 | `api/fetch-feeds.php` | Server-Proxy: fragt die offiziellen APIs ab, cacht 15 Minuten, kopiert Vorschaubilder auf den eigenen Server |
 | `api/config.example.php` | Vorlage für die Zugangsdaten |
@@ -18,9 +19,13 @@ gehalten: **ein Skript, ein Stylesheet, eine PHP-Datei.** Skript und Stylesheet 
 `http://localhost:8080/social-wall/` öffnen. Ohne PHP greift die Wall automatisch auf `feed.json` zurück und
 zeigt den Hinweis „Demodaten“.
 
+**Platzhalter ersetzen:** „Samtgemeinde Musterhausen“ steht nur in den Demodaten (`feed.json`), in `index.html`
+und als Beispiel-Domain in `api/config.example.php`. Im Live-Betrieb kommen Namen, Profilbilder und Beiträge
+automatisch aus den echten Konten.
+
 ---
 
-## 1. Einbinden in Website oder CMS
+## 1. Einbinden in die Website (CMS)
 
 ```html
 <div id="social-wall" data-feed="/social-wall/api/fetch-feeds.php" data-fallback="none"></div>
@@ -46,6 +51,9 @@ nach Einwilligung.
 | `data-css` | `true` | `false` = Stylesheet nicht automatisch laden |
 | `data-auto` | – | `false` = nicht automatisch starten (dann per JavaScript) |
 
+Die meisten kommunalen CMS erlauben das über ein „HTML-“ oder „Code-Element“. Ist eigenes JavaScript im CMS
+gesperrt, beim CMS-Anbieter bzw. IT-Dienstleister die Freigabe von `social-wall.js` anfragen.
+
 Mehrere Walls auf einer Seite: statt `id` jeweils `data-social-wall` verwenden.
 Per JavaScript: `new SocialWall('#meine-wall', { layout: 'grid', pageSize: 12 })`.
 
@@ -55,20 +63,21 @@ Alles ist unter `.sw-root` gekapselt. Das Corporate Design wird über die Variab
 
 ```css
 .sw-root {
-  --sw-primary: #0055a4;   /* aktive Buttons */
+  --sw-primary: #0055a4;   /* Hauptfarbe aus dem Gestaltungshandbuch der Samtgemeinde */
   --sw-on-primary: #fff;
-  --sw-accent: #e63946;    /* „Angeheftet“-Badge */
+  --sw-accent: #c8283a;    /* „Angeheftet“-Badge */
   --sw-on-accent: #fff;
-  --sw-bg: #f5f5f3;
+  --sw-bg: #f4f6f9;
   --sw-surface: #fff;
   --sw-radius: 8px;
   --sw-font: "Open Sans", system-ui, sans-serif;
 }
 ```
 
-Die Standardfarben (Schwarz, Weiß, SV-Gelb `#ffd500`) erreichen in Hell und Dunkel mindestens 4,5:1 für Text
-und 3:1 für Bedienelemente. Wer eigene Farben setzt, sollte den Kontrast prüfen, z. B. mit dem WebAIM
-Contrast Checker.
+Die Standardfarben (Blau `#0055a4`, Rot `#c8283a`) erreichen in Hell und Dunkel mindestens 4,5:1 für Text und
+3:1 für Bedienelemente. Das hellere Rot `#e63946` käme mit weißer Schrift nur auf 4,2:1 und ist deshalb
+abgedunkelt. Wer die Farben aus dem eigenen Gestaltungshandbuch einsetzt, muss den Kontrast prüfen, z. B. mit
+dem WebAIM Contrast Checker, denn das ist Teil der Barrierefreiheitspflicht (Abschnitt 5).
 
 Die Spaltenzahl richtet sich nach der **Breite des Containers**, nicht des Bildschirms (Container Queries):
 unter 560 px 1 Spalte, ab 560 px 2, ab 840 px 3, ab 1120 px 4. In einer schmalen Seitenleiste passt sich die
@@ -78,13 +87,20 @@ Wall deshalb von selbst an.
 
 ## 2. Server-Proxy einrichten (PHP)
 
-Voraussetzung: **PHP ≥ 8.1 mit curl.** Das bietet praktisch jedes Webhosting.
+Voraussetzung: **PHP ≥ 8.1 mit curl.**
+
+Kommunale Websites laufen oft im CMS eines IT-Dienstleisters, auf dem keine eigenen PHP-Skripte erlaubt sind.
+Dann gibt es zwei Wege:
+- Der Dienstleister stellt den Proxy auf seinem Server bereit. Es ist eine einzelne Datei ohne Abhängigkeiten.
+- Der Proxy läuft auf einem kleinen eigenen Webspace bzw. einer Subdomain (z. B. `social.samtgemeinde-….de`),
+  und die Wall im CMS lädt von dort (`data-feed` mit voller URL, CMS-Domain in `allowed_origins` eintragen).
+  Der Server sollte in der EU stehen.
 
 1. Den Ordner `social-wall/` auf den Webserver kopieren.
 2. `api/config.example.php` nach `api/config.php` kopieren und die Zugangsdaten eintragen (Abschnitt 3).
    **Hier und nur hier liegen die API-Tokens.** Sie gelangen nie in den Browser.
    - Noch sicherer: `config.php` außerhalb des Webroots ablegen und den Pfad angeben, in `.htaccess` mit
-     `SetEnv SW_CONFIG /home/verein/sw-config.php` oder als Umgebungsvariable. Alternativ lassen sich alle
+     `SetEnv SW_CONFIG /var/www/private/sw-config.php` oder als Umgebungsvariable. Alternativ lassen sich alle
      Werte als Umgebungsvariablen setzen (`SW_FB_PAGE_TOKEN` usw., siehe Vorlage).
 3. Test im Browser: `https://ihre-domain.de/social-wall/api/fetch-feeds.php` liefert JSON.
    Solange nichts konfiguriert ist, antwortet der Proxy mit `503`, und die Wall zeigt die Demodaten.
@@ -114,8 +130,7 @@ Was der Proxy zusätzlich erledigt:
 location ~ ^/social-wall/api/(cache/|config.*\.php$) { deny all; }
 ```
 
-> Hinweis: Dieses Repository läuft auf GitHub Pages. Dort gibt es **kein PHP**. Die Wall funktioniert dort nur
-> mit Demodaten. Für Live-Daten gehört der Ordner auf das PHP-Webhosting des Vereins.
+> Hinweis: GitHub Pages bietet **kein PHP**. Dort funktioniert die Wall nur mit Demodaten.
 
 ---
 
@@ -123,7 +138,12 @@ location ~ ^/social-wall/api/(cache/|config.*\.php$) { deny all; }
 
 Die Oberflächen der Entwicklerportale ändern sich häufig. Die Schritte sind Stand Dezember 2026; im Zweifel
 gilt die verlinkte Doku. Für alle drei gilt: Das Konto, das die App anlegt, braucht Admin-Rechte auf der
-Seite bzw. dem Kanal des Vereins.
+Seite bzw. dem Kanal der Samtgemeinde.
+
+**Für eine Behörde wichtig:** Entwickler-Apps und Tokens mit einem **Funktionskonto** der Samtgemeinde anlegen
+(z. B. über ein Funktionspostfach der Pressestelle), nicht mit dem privaten Konto einer Mitarbeiterin oder
+eines Mitarbeiters. Sonst wird das Token beim Personalwechsel ungültig. Wer Zugriff auf `config.php` hat,
+gehört ins Berechtigungskonzept.
 
 ### Facebook + Instagram (Meta Graph API) – ein Token für beide
 Voraussetzung: Das Instagram-Konto ist ein **Business- oder Creator-Konto** und mit der Facebook-Seite
@@ -143,7 +163,7 @@ In dem Fall Schritte 2–4 wiederholen.
 ### TikTok (Display API)
 1. developers.tiktok.com → App anlegen, Produkt **Login Kit** hinzufügen, Scopes `user.info.basic` und
    `video.list`.
-2. Redirect-URI eintragen und einmal den OAuth-Login mit dem Vereinskonto durchlaufen. Der Autorisierungscode
+2. Redirect-URI eintragen und einmal den OAuth-Login mit dem TikTok-Konto der Samtgemeinde durchlaufen. Der Autorisierungscode
    wird gegen Access- und Refresh-Token getauscht (Doku: „Manage User Access Tokens“).
 3. In die Konfiguration gehören `client_key`, `client_secret` und **nur das Refresh-Token**. Es ist 365 Tage
    gültig. Das Access-Token läuft nach 24 Stunden ab; der Proxy erneuert es selbst und speichert neue
@@ -185,7 +205,7 @@ Content-Security-Policy:
 
 ---
 
-## 5. Datenschutz (DSGVO) und Barrierefreiheit (BFSG / WCAG 2.1 AA)
+## 5. Datenschutz (DSGVO) und Barrierefreiheit (NBGG / WCAG 2.1 AA)
 
 **2-Klick-Lösung:** Bis zum Klick auf „Inhalt laden“ stellt die Wall **keine Verbindung** zu Meta, TikTok oder
 Google her. Alle Texte und Bilder kommen vom eigenen Server. Im Hinweis stehen Anbieter, mögliche
@@ -193,11 +213,24 @@ Drittlandübermittlung und Links zu den Datenschutzerklärungen. „Für diese S
 Freigabe je Netzwerk in `sessionStorage`. Sie ist beim Schließen des Tabs weg und lässt sich über den Link
 unter der Wall sofort widerrufen. YouTube wird über `youtube-nocookie.com` eingebettet.
 
-In die eigene Datenschutzerklärung gehört ein Abschnitt zu den eingebetteten Inhalten (Anbieter, Zweck,
-Rechtsgrundlage Art. 6 Abs. 1 lit. a DSGVO, Widerruf). Den genauen Wortlaut des Hinweises bitte vom
-Datenschutzbeauftragten des Vereins prüfen lassen. Die Texte stehen in `consentBox()` in `social-wall.js`.
+In die Datenschutzerklärung der Samtgemeinde gehört ein Abschnitt zu den eingebetteten Inhalten (Anbieter,
+Zweck, Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG, Widerruf). Den Wortlaut des
+Hinweises bitte mit dem **behördlichen Datenschutzbeauftragten** abstimmen. Die Texte stehen in
+`consentBox()` in `social-wall.js`.
 
-**Barrierefreiheit:**
+Gut zu wissen: Die Datenschutzaufsichtsbehörden sehen den Betrieb von Facebook-Seiten durch öffentliche Stellen
+seit Jahren kritisch. Das betrifft den Facebook-Auftritt selbst, nicht diese Wall: Sie überträgt vor dem Klick
+keine Daten an Meta. Ob und welche Kanäle die Samtgemeinde betreibt, ist trotzdem mit dem
+Datenschutzbeauftragten zu klären.
+
+**Barrierefreiheit:** Für Kommunen gilt nicht das BFSG (das richtet sich an private Anbieter), sondern das
+Behindertengleichstellungsrecht für öffentliche Stellen. In Niedersachsen ist das das **NBGG**: Maßstab ist
+die EN 301 549, also WCAG 2.1 Stufe AA. Die Wall ist Teil der Website und gehört deshalb in die **Erklärung zur
+Barrierefreiheit**. Für eingebettete Fremdinhalte (die Player von YouTube, TikTok usw.) ist die Samtgemeinde
+nicht verantwortlich; das kann in der Erklärung so vermerkt werden. Bildbeschreibungen erzeugt die Wall
+automatisch. Inhaltlich aussagekräftige Alt-Texte setzt man am besten schon beim Posten im jeweiligen Netzwerk.
+
+Umgesetzt ist:
 - komplett per Tastatur bedienbar
 - sichtbare Fokusrahmen
 - `aria-pressed` an Filter- und Layout-Buttons
@@ -223,12 +256,12 @@ eine Sicherheitsgrenze des Browsers.
   "meta": { "version": 1, "generatedAt": "2026-12-14T12:00:00Z" },
   "posts": [{
     "id": "yt_abc123", "platform": "youtube",
-    "authorName": "SV Soltau TV", "authorHandle": "@svsoltau-tv", "authorAvatar": "media/yt-avatar.jpg",
+    "authorName": "Samtgemeinde Musterhausen", "authorHandle": "@sg-musterhausen", "authorAvatar": "media/yt-avatar.jpg",
     "publishedAt": "2026-12-13T15:00:00Z", "mediaType": "video", "aspectRatio": "16:9",
     "thumbnailUrl": "media/yt_abc123.jpg", "mediaUrl": null,
     "embedUrl": "https://www.youtube-nocookie.com/embed/abc123",
-    "caption": "Highlights …", "likes": 87, "permalink": "https://www.youtube.com/watch?v=abc123",
-    "pinned": false, "tags": ["hallenturnier"]
+    "caption": "Samtgemeinderat kompakt …", "likes": 37, "permalink": "https://www.youtube.com/watch?v=abc123",
+    "pinned": false, "tags": ["samtgemeinderat"]
   }]
 }
 ```

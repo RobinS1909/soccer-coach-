@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1e3c6"/><stop offset="1" stop-color="#d9c08f"/></linearGradient></defs>
+<rect width="480" height="480" fill="url(#g)"/>
+<path fill="#14213d" fill-opacity=".9" d="M240 74.88C188.16 40.31999999999999 119.03999999999999 48.959999999999994 101.75999999999999 66.24V230.4C136.32 204.48000000000002 196.8 213.12 240 239.04000000000002Z"/><path fill="#14213d" fill-opacity=".65" d="M240 74.88C291.84000000000003 40.31999999999999 360.96000000000004 48.959999999999994 378.24 66.24V230.4C343.68 204.48000000000002 283.2 213.12 240 239.04000000000002Z"/>
+<text x="240" y="422.4" text-anchor="middle" font-family="system-ui,Segoe UI,Roboto,sans-serif" font-weight="800" font-size="38.4" fill="#14213d">Gemeindebücherei</text>
+</svg>
