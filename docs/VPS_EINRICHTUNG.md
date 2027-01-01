@@ -18,43 +18,56 @@ unverändert bei Supabase Cloud. Die beiden Apps bleiben getrennt.
 Coolify übernimmt HTTPS, die Weiterleitung und die meisten Schlüssel. **Kein Caddy installieren:** Coolify belegt
 die Ports 80 und 443 selbst, und Port 8000 ist die Coolify-Oberfläche. Dauer: ca. 1–1,5 Stunden.
 
-1. **DNS:** A-Record `api` → IP des VPS (siehe Schritt 1 unten).
-2. **Supabase anlegen:** Coolify → *Projects* → Projekt wählen oder anlegen → *+ New* → *Service* → „Supabase“ suchen →
-   Server *localhost* → *Continue*.
-3. **Adresse:** Beim Dienst **Supabase Kong** als *Domain* `https://api.svsoltau.de:8000` eintragen. Die `:8000` sagt Coolify nur,
-   welcher Port im Container gemeint ist; von außen läuft alles über HTTPS 443.
-4. **Umgebungsvariablen** (Reiter *Environment Variables*): Passwörter und Schlüssel (`SERVICE_PASSWORD_JWT`,
-   `SERVICE_SUPABASEANON_KEY`, `SERVICE_SUPABASESERVICE_KEY`, Dashboard-Login) erzeugt Coolify **selbst**.
-   `vps/schluessel.sh` brauchst du hier also nicht. Setzen bzw. prüfen musst du diese Werte (die genauen Namen können
-   je nach Coolify-Version leicht abweichen):
+> **Stand 01.01.2027 (Coolify 4.7.13):** Auf Robins Server eingerichtet unter **`https://team.svs1912.cloud`**, Projekt
+> „Teamzentrale“ in Coolify. `api.svsoltau.de` gibt es nicht, weil die DNS-Einträge von `svsoltau.de` beim Verein liegen.
+> **Offen:** SMTP-Passwort, Push-Schlüssel (VAPID), automatische Erinnerung, erster Admin.
+
+1. **DNS:** A-Record `team` in `svs1912.cloud` → IP des VPS (vorhanden).
+2. **Supabase anlegen:** Coolify → *Projects* → *New Project* „Teamzentrale“ → *New Resource* → „Supabase“ → *Configure*.
+3. **Datenbankname:** Unter *General* bei *PostgreSQL – Database Name* `postgres` eintragen und speichern.
+   Ist das Feld leer, lässt sich die Compose-Datei nicht speichern.
+4. **Adresse:** Unter *Domains* beim Dienst **Supabase Envoy** (früher „Kong“): `https`, `team.svs1912.cloud`, Port `8000`.
+   Der Port gilt nur im Container; von außen läuft alles über HTTPS 443.
+5. **Umgebungsvariablen:** Passwörter und Schlüssel erzeugt Coolify **selbst**, `vps/schluessel.sh` brauchst du nicht. Setzen:
    ```
+   GOTRUE_SITE_URL=https://training.svsoltau.de/verein/
    ADDITIONAL_REDIRECT_URLS=https://training.svsoltau.de/verein/**
-   ENABLE_EMAIL_SIGNUP=true
-   ENABLE_EMAIL_AUTOCONFIRM=false
+   ENABLE_PHONE_SIGNUP=false
    SMTP_ADMIN_EMAIL=noreply@svsoltau.de
-   SMTP_HOST=<SMTP-Server>   SMTP_PORT=465   SMTP_USER=noreply@svsoltau.de   SMTP_PASS=<Passwort>
+   SMTP_HOST=smtp.ionos.de   SMTP_PORT=465   SMTP_USER=noreply@svsoltau.de   SMTP_PASS=<Passwort>
    SMTP_SENDER_NAME=SV Soltau Teamzentrale
-   FUNCTIONS_VERIFY_JWT=false
    ```
-   Die Seiten-Adresse der App (`SITE_URL` bzw. `GOTRUE_SITE_URL`) auf `https://training.svsoltau.de/verein/` stellen.
-5. **Starten:** *Deploy*. Danach `https://api.svsoltau.de` öffnen: Es erscheint das Supabase-Dashboard mit Login-Abfrage.
-   Die Zugangsdaten stehen in den Umgebungsvariablen.
-6. **Datenbank nicht öffentlich machen:** Beim Dienst *Supabase DB* bleibt „Make it publicly available“ **aus**.
-7. **Funktionen** (Mail, Kalender, Push) per SSH auf den Server kopieren:
+   Die Vorgaben `ENABLE_EMAIL_SIGNUP=true`, `ENABLE_EMAIL_AUTOCONFIRM=false` und `FUNCTIONS_VERIFY_JWT=false` passen schon.
+   **Achtung:** Chrome füllt in diesem Dialog gern gespeicherte Anmeldedaten ein (E-Mail bei *Comment*, Passwort bei *Value*).
+   Vor dem Speichern beide Felder leeren und neu ausfüllen.
+6. **Variablen für die Funktionen:** *Edit Compose File* → Dienst `supabase-edge-functions` → unter `environment:` ergänzen:
+   ```yaml
+         - 'SMTP_HOST=${SMTP_HOST}'
+         - 'SMTP_PORT=${SMTP_PORT:-465}'
+         - 'SMTP_USER=${SMTP_USER}'
+         - 'SMTP_PASS=${SMTP_PASS}'
+         - 'MAIL_FROM=${MAIL_FROM:-SV Soltau Teamzentrale <noreply@svsoltau.de>}'
+         - 'MAIL_TO=${MAIL_TO:-info@svsoltau.de}'
+         - 'VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY:-}'
+         - 'VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY:-}'
+         - 'VAPID_SUBJECT=${VAPID_SUBJECT:-mailto:info@svsoltau.de}'
+         - 'CRON_SECRET=${SERVICE_PASSWORD_64_CRON}'
+   ```
+   `SERVICE_PASSWORD_64_CRON` erzeugt Coolify selbst. Das VAPID-Paar entsteht mit `npx web-push generate-vapid-keys`.
+7. **Starten:** *Deploy* (ca. 4 Minuten). `https://team.svs1912.cloud` fragt danach nach dem Dashboard-Login
+   (*General* → *Admin-User* / *Admin-Password*). Die Datenbank bleibt **nicht öffentlich**.
+8. **Funktionen und Tabellen** im Coolify-Terminal (Server *localhost*):
    ```bash
    git clone --depth 1 https://github.com/RobinS1909/soccer-coach- /opt/teamzentrale/app
-   ls /data/coolify/services/          # den Ordner des Supabase-Dienstes suchen
-   cp -r /opt/teamzentrale/app/supabase/functions/* /data/coolify/services/<ordner>/volumes/functions/
+   ORDNER=$(docker ps --filter name=supabase-db --format '{{.Names}}' | head -1 | sed 's/^supabase-db-//')
+   cp -r /opt/teamzentrale/app/supabase/functions/* /data/coolify/services/$ORDNER/volumes/functions/
+   docker exec -i supabase-db-$ORDNER psql -U postgres -d postgres -v ON_ERROR_STOP=1 -1 -q \
+     < /opt/teamzentrale/app/supabase/teamzentrale.sql
    ```
-   In Coolify → *Edit Compose File* beim Dienst `supabase-edge-functions` unter `environment:` ergänzen:
-   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
-   `MAIL_FROM`, `MAIL_TO`. Die Werte trägst du als Umgebungsvariablen ein, wie in Schritt 7 unten. Dann *Redeploy*.
-8. **Weiter wie unten ab Schritt 9:** SQL ausführen, App umstellen. Für die automatische Erinnerung im Cron-Befehl
-   die Adresse `http://supabase-kong:8000/functions/v1/push` verwenden.
-9. **Sicherungen:**
-   - Coolify → Dienst → *Backups*, falls für die Supabase-Datenbank angeboten. Zusätzlich oder stattdessen
-     `vps/backup.sh` nutzen: Es findet den Coolify-Container von selbst (Schritt 11 unten).
-   - Dazu die VPS-Backups bei Hostinger einschalten.
+9. **App umstellen:** wie Schritt 10 unten, mit `TEAMZENTRALE_URL = 'https://team.svs1912.cloud'`. Der ANON-Schlüssel ist
+   `SERVICE_SUPABASEANON_KEY`. Für die automatische Erinnerung im Cron-Befehl `http://supabase-envoy:8000/functions/v1/push` verwenden.
+10. **Sicherungen:** `vps/backup.sh` nach `/opt/teamzentrale/` kopieren und per `crontab` starten (Schritt 11 unten).
+    Dazu die VPS-Backups bei Hostinger einschalten.
 
 ---
 

@@ -43,7 +43,7 @@ gehört **nicht** in dieses Repository und nicht in dieses Supabase-Projekt.
 ## Hosting-Entscheidungen
 - Oberflächen: GitHub Pages (`training.svsoltau.de`), kostenlos.
 - Vereinsdaten: ein Supabase-Projekt (Empfehlung: Konto auf den Verein, später Pro 25 $/Monat wegen täglicher Backups).
-- **Teamzentrale soll auf Robins Hostinger-VPS laufen** (Ubuntu 24.04 mit **Coolify**; Supabase als Coolify-Dienst, `api.svsoltau.de`; kein Caddy, Coolify belegt 80/443/8000): Anleitung `docs/VPS_EINRICHTUNG.md`, Skripte in `vps/`. Umschalten über `TEAMZENTRALE_URL`/`TEAMZENTRALE_ANON_KEY` in `verein/config.js`. Die Kinder-App bleibt bei Supabase Cloud.
+- **Teamzentrale soll auf Robins Hostinger-VPS laufen** (Ubuntu 24.04 mit **Coolify**; Supabase als Coolify-Dienst, `team.svs1912.cloud`; kein Caddy, Coolify belegt 80/443/8000): Anleitung `docs/VPS_EINRICHTUNG.md`, Skripte in `vps/`. Umschalten über `TEAMZENTRALE_URL`/`TEAMZENTRALE_ANON_KEY` in `verein/config.js`. Die Kinder-App bleibt bei Supabase Cloud.
 - Push statt WhatsApp-Automatik; WhatsApp-Teilen-Knöpfe bleiben.
 
 ## Dokumente
