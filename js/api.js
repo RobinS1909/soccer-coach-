@@ -32,9 +32,12 @@ async function anfrage(pfad, { method = 'GET', body, token, headers = {} } = {})
     throw new ApiFehler('Keine Verbindung zum Internet.');
   }
   const text = await res.text();
-  const daten = text ? JSON.parse(text) : null;
+  let daten = null;
+  try { daten = text ? JSON.parse(text) : null; } catch { /* z. B. HTML-Fehlerseite */ }
   if (!res.ok) {
-    const msg = (daten && (daten.message || daten.msg || daten.error_description || daten.error)) || `Fehler ${res.status}`;
+    const msg = res.status >= 500
+      ? 'Der Server ist gerade nicht erreichbar. Bitte später nochmal versuchen.'
+      : (daten && (daten.message || daten.msg || daten.error_description || daten.error)) || `Fehler ${res.status}`;
     const f = new ApiFehler(msg);
     f.status = res.status;
     throw f;
@@ -113,6 +116,9 @@ export const db = {
       token: await token(),
       headers: { Prefer: upsert ? 'resolution=merge-duplicates,return=representation' : 'return=representation' },
     });
+  },
+  async aendern(pfad, felder) {
+    return anfrage(`/rest/v1/${pfad}`, { method: 'PATCH', body: felder, token: await token(), headers: { Prefer: 'return=minimal' } });
   },
   async loeschen(pfad) {
     return anfrage(`/rest/v1/${pfad}`, { method: 'DELETE', token: await token() });
