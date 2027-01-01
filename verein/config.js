@@ -4,6 +4,12 @@
 //                 (Anleitung: docs/TEAMZENTRALE_EINRICHTUNG.md). Zugangsdaten kommen aus ../config.js.
 export const ONLINE = false;
 
+// Eigener Server für die Teamzentrale (z. B. Supabase auf dem Hostinger-VPS: 'https://api.svsoltau.de').
+// Leer = Zugangsdaten aus ../config.js (Supabase-Projekt der Kinder-App). Der ANON-Schlüssel ist öffentlich gedacht.
+// Anleitung: docs/VPS_EINRICHTUNG.md
+export const TEAMZENTRALE_URL = '';
+export const TEAMZENTRALE_ANON_KEY = '';
+
 // Erster Tag der Saison (für Auswertungen "ganze Saison")
 export const SAISONSTART_MONAT = 7; // 7 = Juli
 

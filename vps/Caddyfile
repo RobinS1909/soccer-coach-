@@ -1,0 +1,11 @@
+# Caddy: HTTPS (automatisch mit Let's Encrypt) vor dem selbst betriebenen Supabase.
+# Voraussetzung: DNS-Eintrag  api.svsoltau.de  →  IP des VPS (A-Record).
+# Datei nach /etc/caddy/Caddyfile kopieren, dann: sudo systemctl reload caddy
+api.svsoltau.de {
+	encode gzip
+	reverse_proxy 127.0.0.1:8000
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}

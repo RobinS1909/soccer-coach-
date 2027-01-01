@@ -1,11 +1,16 @@
 // Datenschicht der Teamzentrale.
 // Demo: alles im Speicher des Geräts (localStorage). Online: Supabase-Schnittstelle (PostgREST) direkt per fetch.
 // Die Seiten benutzen nur: liste, eins, speichere, entferne, ladeTeam, belegung, Einladungen und Login.
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../config.js';
-import { ONLINE } from '../config.js';
+import * as basis from '../../config.js';
+import { ONLINE, TEAMZENTRALE_URL, TEAMZENTRALE_ANON_KEY } from '../config.js';
+
 import { demoDaten } from './demo-daten.js';
 import { saisonStart } from './zeit.js';
 import { anmeldungMail } from '../../supabase/functions/_shared/mailvorlage.js';
+
+// Eigener Server (VPS) hat Vorrang, sonst das Supabase-Projekt der Kinder-App
+const SUPABASE_URL = TEAMZENTRALE_URL || basis.SUPABASE_URL;
+const SUPABASE_ANON_KEY = TEAMZENTRALE_URL ? TEAMZENTRALE_ANON_KEY : basis.SUPABASE_ANON_KEY;
 
 export const online = Boolean(ONLINE && SUPABASE_URL && SUPABASE_ANON_KEY);
 const BASIS = String(SUPABASE_URL || '').replace(/\/$/, '');

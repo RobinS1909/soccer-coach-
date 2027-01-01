@@ -43,7 +43,7 @@ gehört **nicht** in dieses Repository und nicht in dieses Supabase-Projekt.
 ## Hosting-Entscheidungen
 - Oberflächen: GitHub Pages (`training.svsoltau.de`), kostenlos.
 - Vereinsdaten: ein Supabase-Projekt (Empfehlung: Konto auf den Verein, später Pro 25 $/Monat wegen täglicher Backups).
-- Robin hat einen **Hostinger VPS** (für eigene Projekte; Self-Hosting von Supabase dort nur mit Pflege von Updates und Backups).
+- **Teamzentrale soll auf Robins Hostinger-VPS laufen** (Supabase selbst betrieben, `api.svsoltau.de`): Anleitung `docs/VPS_EINRICHTUNG.md`, Skripte in `vps/`. Umschalten über `TEAMZENTRALE_URL`/`TEAMZENTRALE_ANON_KEY` in `verein/config.js`. Die Kinder-App bleibt bei Supabase Cloud.
 - Push statt WhatsApp-Automatik; WhatsApp-Teilen-Knöpfe bleiben.
 
 ## Dokumente
