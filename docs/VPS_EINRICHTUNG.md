@@ -13,6 +13,53 @@ unverändert bei Supabase Cloud. Die beiden Apps bleiben getrennt.
 > Bei Kinderdaten, Passfotos und Geburtsurkunden ist das Pflicht, nicht Kür.
 > Bei Hostinger den Auftragsverarbeitungsvertrag (AVV) abschließen.
 
+## Weg A: Mit Coolify (Robins Server: Ubuntu 24.04 + Coolify) – **empfohlen**
+
+Coolify übernimmt HTTPS, die Weiterleitung und die meisten Schlüssel. **Kein Caddy installieren:** Coolify belegt
+die Ports 80 und 443 selbst, und Port 8000 ist die Coolify-Oberfläche. Dauer: ca. 1–1,5 Stunden.
+
+1. **DNS:** A-Record `api` → IP des VPS (siehe Schritt 1 unten).
+2. **Supabase anlegen:** Coolify → *Projects* → Projekt wählen oder anlegen → *+ New* → *Service* → „Supabase“ suchen →
+   Server *localhost* → *Continue*.
+3. **Adresse:** Beim Dienst **Supabase Kong** als *Domain* `https://api.svsoltau.de:8000` eintragen. Die `:8000` sagt Coolify nur,
+   welcher Port im Container gemeint ist; von außen läuft alles über HTTPS 443.
+4. **Umgebungsvariablen** (Reiter *Environment Variables*): Passwörter und Schlüssel (`SERVICE_PASSWORD_JWT`,
+   `SERVICE_SUPABASEANON_KEY`, `SERVICE_SUPABASESERVICE_KEY`, Dashboard-Login) erzeugt Coolify **selbst**.
+   `vps/schluessel.sh` brauchst du hier also nicht. Setzen bzw. prüfen musst du diese Werte (die genauen Namen können
+   je nach Coolify-Version leicht abweichen):
+   ```
+   ADDITIONAL_REDIRECT_URLS=https://training.svsoltau.de/verein/**
+   ENABLE_EMAIL_SIGNUP=true
+   ENABLE_EMAIL_AUTOCONFIRM=false
+   SMTP_ADMIN_EMAIL=noreply@svsoltau.de
+   SMTP_HOST=<SMTP-Server>   SMTP_PORT=465   SMTP_USER=noreply@svsoltau.de   SMTP_PASS=<Passwort>
+   SMTP_SENDER_NAME=SV Soltau Teamzentrale
+   FUNCTIONS_VERIFY_JWT=false
+   ```
+   Die Seiten-Adresse der App (`SITE_URL` bzw. `GOTRUE_SITE_URL`) auf `https://training.svsoltau.de/verein/` stellen.
+5. **Starten:** *Deploy*. Danach `https://api.svsoltau.de` öffnen: Es erscheint das Supabase-Dashboard mit Login-Abfrage.
+   Die Zugangsdaten stehen in den Umgebungsvariablen.
+6. **Datenbank nicht öffentlich machen:** Beim Dienst *Supabase DB* bleibt „Make it publicly available“ **aus**.
+7. **Funktionen** (Mail, Kalender, Push) per SSH auf den Server kopieren:
+   ```bash
+   git clone --depth 1 https://github.com/RobinS1909/soccer-coach- /opt/teamzentrale/app
+   ls /data/coolify/services/          # den Ordner des Supabase-Dienstes suchen
+   cp -r /opt/teamzentrale/app/supabase/functions/* /data/coolify/services/<ordner>/volumes/functions/
+   ```
+   In Coolify → *Edit Compose File* beim Dienst `supabase-edge-functions` unter `environment:` ergänzen:
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `CRON_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`,
+   `MAIL_FROM`, `MAIL_TO`. Die Werte trägst du als Umgebungsvariablen ein, wie in Schritt 7 unten. Dann *Redeploy*.
+8. **Weiter wie unten ab Schritt 9:** SQL ausführen, App umstellen. Für die automatische Erinnerung im Cron-Befehl
+   die Adresse `http://supabase-kong:8000/functions/v1/push` verwenden.
+9. **Sicherungen:**
+   - Coolify → Dienst → *Backups*, falls für die Supabase-Datenbank angeboten. Zusätzlich oder stattdessen
+     `vps/backup.sh` nutzen: Es findet den Coolify-Container von selbst (Schritt 11 unten).
+   - Dazu die VPS-Backups bei Hostinger einschalten.
+
+---
+
+## Weg B: Ohne Coolify (reines Docker + Caddy)
+
 Alle Befehle werden auf dem VPS ausgeführt (per SSH: `ssh root@<IP-des-VPS>`).
 
 ---
