@@ -4151,6 +4151,794 @@
       ],
       "tipp": "Der kleine Ball verzeiht keine Fehler. Wenn du ihn beherrschst, klebt der große Ball danach fast am Fuß.",
       "video": null
+    },
+    {
+      "id": "schuss-und-zurueck",
+      "titel": "Schuss – und zurück!",
+      "schwerpunkt": "umschalten",
+      "art": "mitBall",
+      "dauer": 10,
+      "ort": "Vor einer Wand oder einem Tor",
+      "material": [
+        "1 Ball",
+        "1 Wand oder Tor",
+        "2 Schuhe"
+      ],
+      "ziel": "Nach dem eigenen Schuss sofort wieder bereit sein – nicht stehen bleiben und gucken.",
+      "schritte": [
+        "Leg einen Schuh als Schusslinie 6 Schritte vor die Wand. Den zweiten Schuh legst du 8 Schritte dahinter als „Abwehrposten“.",
+        "Dribble zur Schusslinie und schieß flach gegen die Wand.",
+        "Direkt nach dem Schuss: sprinte zum Abwehrposten, tippe den Schuh an.",
+        "Lauf zurück, hol den Ball und starte die nächste Runde.",
+        "8 Runden. Dein Helfer stoppt die Zeit.",
+        "Profi-Stufe: Der Helfer ruft nach dem Schuss „Nachschuss!“ oder „Zurück!“ – du machst genau das."
+      ],
+      "tipp": "Profis schauen dem eigenen Schuss nicht hinterher. Prallt der Ball ab, bist du schon wieder im Spiel.",
+      "video": null
+    },
+    {
+      "id": "kopf-torwart-hat-ball",
+      "titel": "Der Torwart hat ihn!",
+      "schwerpunkt": "umschalten",
+      "art": "kopf",
+      "dauer": 5,
+      "ort": "Überall",
+      "material": [
+        "Nur dein Kopf"
+      ],
+      "ziel": "Du weißt, was zu tun ist, wenn ein Torwart den Ball fängt.",
+      "schritte": [
+        "Schau dir jedes Bild genau an.",
+        "Tippe auf die richtige Antwort.",
+        "Lies die Erklärung."
+      ],
+      "tipp": "Gelb sind wir, Rot ist der Gegner. Wir spielen nach rechts.",
+      "quiz": [
+        {
+          "frage": "Unser Torwart fängt den Ball. Was machen die Spieler jetzt?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 6,
+                "y": 32,
+                "team": "wir",
+                "label": "T"
+              },
+              {
+                "x": 16,
+                "y": 24,
+                "team": "wir",
+                "label": "A"
+              },
+              {
+                "x": 18,
+                "y": 40,
+                "team": "wir",
+                "label": "B"
+              },
+              {
+                "x": 24,
+                "y": 32,
+                "team": "gegner"
+              }
+            ],
+            "ball": {
+              "x": 9,
+              "y": 33
+            },
+            "pfeile": [
+              {
+                "von": [
+                  16,
+                  24
+                ],
+                "nach": [
+                  30,
+                  8
+                ],
+                "typ": "lauf"
+              },
+              {
+                "von": [
+                  18,
+                  40
+                ],
+                "nach": [
+                  30,
+                  56
+                ],
+                "typ": "lauf"
+              }
+            ]
+          },
+          "antworten": [
+            "Schnell auseinander und anbieten – breit machen",
+            "Alle bleiben nah beim Torwart stehen"
+          ],
+          "richtig": 0,
+          "erklaerung": "Genau! Wir haben den Ball. Jetzt schnell breit machen, damit der Torwart einen freien Mitspieler findet."
+        },
+        {
+          "frage": "Der gegnerische Torwart fängt den Ball. Was jetzt?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 94,
+                "y": 32,
+                "team": "gegner"
+              },
+              {
+                "x": 80,
+                "y": 22,
+                "team": "wir",
+                "ich": true
+              },
+              {
+                "x": 80,
+                "y": 44,
+                "team": "gegner"
+              },
+              {
+                "x": 70,
+                "y": 18,
+                "team": "gegner"
+              }
+            ],
+            "ball": {
+              "x": 91,
+              "y": 33
+            }
+          },
+          "antworten": [
+            "Den Torwart umrennen, um den Ball zu holen",
+            "Zurück in die Abwehr und die freien Gegner decken"
+          ],
+          "richtig": 1,
+          "erklaerung": "Richtig! Den Torwart darfst du nicht angreifen. Schnell umschalten und die Gegner decken, die er anspielen will."
+        },
+        {
+          "frage": "Der Torwart will den Ball schnell abwerfen. Wann ist das gut?",
+          "antworten": [
+            "Wenn viele Gegner noch vorne stehen und wir Platz haben",
+            "Immer erst 10 Sekunden warten"
+          ],
+          "richtig": 0,
+          "erklaerung": "Super! Ein schneller Abwurf ist wie ein Konter. Der Gegner ist noch nicht zurück."
+        }
+      ],
+      "video": null
+    },
+    {
+      "id": "diagonal-paesse",
+      "titel": "Diagonal-Pässe",
+      "schwerpunkt": "passen",
+      "art": "mitBall",
+      "dauer": 10,
+      "ort": "Garten, Hof oder Bolzplatz",
+      "material": [
+        "1 Ball",
+        "4 Schuhe",
+        "1 Partner"
+      ],
+      "ziel": "Schräge Pässe spielen, die Gegner nicht so leicht abfangen können.",
+      "schritte": [
+        "Leg mit 4 Schuhen ein großes Viereck, jede Seite 6 Schritte lang.",
+        "Du stehst an einer Ecke, dein Partner an der schräg gegenüberliegenden.",
+        "Pass schräg durch das Viereck zu deinem Partner.",
+        "Sofort nach dem Pass läufst du zur nächsten Ecke. Dein Partner nimmt den Ball an und passt schräg zu dir zurück.",
+        "So wandert ihr rund ums Viereck – 2 Minuten lang.",
+        "Profi-Stufe: Nur 2 Ballkontakte pro Pass erlaubt."
+      ],
+      "tipp": "Ein schräger Pass öffnet das Spiel: Der Mitspieler kann den Ball annehmen und gleich nach vorne weiterspielen.",
+      "video": null
+    },
+    {
+      "id": "namen-pass",
+      "titel": "Namen-Pass",
+      "schwerpunkt": "passen",
+      "art": "mitBall",
+      "dauer": 8,
+      "ort": "Garten, Hof oder großes Zimmer",
+      "material": [
+        "1 Ball",
+        "2 oder mehr Mitspieler (Familie, Freunde)"
+      ],
+      "ziel": "Vor dem Pass den Namen rufen – so weiß jeder, wer den Ball bekommt.",
+      "schritte": [
+        "Stellt euch im Kreis auf, etwa 5 Schritte Abstand.",
+        "Bevor du passt, rufst du laut den Namen des Mitspielers.",
+        "Der Gerufene hebt kurz die Hand, nimmt den Ball an und ruft den nächsten Namen.",
+        "Nicht zu dem zurückspielen, von dem der Ball kam!",
+        "3 Minuten spielen. Fällt der Ball aus dem Kreis, zählt ihr neu.",
+        "Profi-Stufe: Mit zwei Bällen gleichzeitig spielen."
+      ],
+      "tipp": "Rufen gehört zum Fußball! Auf dem Platz hilft es deinen Mitspielern, wenn du „Hier!“, „Frei!“ oder „Dreh dich!“ rufst.",
+      "video": null
+    },
+    {
+      "id": "kopf-passen-oder-dribbeln",
+      "titel": "Passen oder dribbeln?",
+      "schwerpunkt": "passen",
+      "art": "kopf",
+      "dauer": 5,
+      "ort": "Überall",
+      "material": [
+        "Nur dein Kopf"
+      ],
+      "ziel": "Du entscheidest schnell, ob du passt oder selbst losdribbelst.",
+      "schritte": [
+        "Schau dir jedes Bild genau an.",
+        "Tippe auf die richtige Antwort.",
+        "Lies die Erklärung."
+      ],
+      "tipp": "Gelb sind wir, Rot ist der Gegner. Wir spielen nach rechts.",
+      "quiz": [
+        {
+          "frage": "Vor dir ist ganz viel Platz, kein Gegner in der Nähe. Was machst du?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 40,
+                "y": 32,
+                "team": "wir",
+                "ich": true
+              },
+              {
+                "x": 34,
+                "y": 12,
+                "team": "wir",
+                "label": "B"
+              },
+              {
+                "x": 30,
+                "y": 50,
+                "team": "gegner"
+              }
+            ],
+            "ball": {
+              "x": 43,
+              "y": 33
+            },
+            "zonen": [
+              {
+                "x": 50,
+                "y": 18,
+                "w": 30,
+                "h": 28
+              }
+            ]
+          },
+          "antworten": [
+            "Mit Tempo losdribbeln in den freien Raum",
+            "Sofort zurück zu B passen"
+          ],
+          "richtig": 0,
+          "erklaerung": "Genau! Ist Platz vor dir, nutz ihn. Dribble mit Tempo nach vorne."
+        },
+        {
+          "frage": "Zwei Gegner kommen auf dich zu, B steht frei. Was ist besser?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 44,
+                "y": 32,
+                "team": "wir",
+                "ich": true
+              },
+              {
+                "x": 54,
+                "y": 26,
+                "team": "gegner"
+              },
+              {
+                "x": 54,
+                "y": 40,
+                "team": "gegner"
+              },
+              {
+                "x": 60,
+                "y": 10,
+                "team": "wir",
+                "label": "B"
+              }
+            ],
+            "ball": {
+              "x": 47,
+              "y": 33
+            }
+          },
+          "antworten": [
+            "Durch beide Gegner dribbeln",
+            "Zu B passen"
+          ],
+          "richtig": 1,
+          "erklaerung": "Richtig! Gegen zwei Gegner verlierst du den Ball leicht. Der Pass zum freien B ist schlauer."
+        },
+        {
+          "frage": "Du bist der letzte Spieler vor unserem eigenen Tor. Ein Gegner stört dich. Was tust du?",
+          "antworten": [
+            "Einen Trick vor unserem Tor versuchen",
+            "Sicher zu einem freien Mitspieler passen"
+          ],
+          "richtig": 1,
+          "erklaerung": "Super! Vor dem eigenen Tor gehen wir kein Risiko ein. Tricks machen wir lieber vorne."
+        }
+      ],
+      "video": null
+    },
+    {
+      "id": "hinterlaufen",
+      "titel": "Hinterlaufen",
+      "schwerpunkt": "dritter",
+      "art": "mitBall",
+      "dauer": 10,
+      "ort": "Garten, Hof oder Bolzplatz",
+      "material": [
+        "1 Ball",
+        "2 Schuhe",
+        "1 Helfer"
+      ],
+      "ziel": "Nach dem Pass hinter deinem Mitspieler vorbeilaufen und den Ball wiederbekommen.",
+      "schritte": [
+        "Leg zwei Schuhe als Ziellinie 12 Schritte nach vorne.",
+        "Dein Helfer steht 4 Schritte vor dir, etwas nach links versetzt.",
+        "Pass ihm den Ball. Er nimmt ihn an und dribbelt langsam nach innen.",
+        "Du läufst sofort los – außen um ihn herum, hinter seinem Rücken vorbei nach vorne.",
+        "Sobald du an ihm vorbei bist, spielt er dir den Ball in den Lauf. Dribble über die Ziellinie.",
+        "6× links herum, 6× rechts herum."
+      ],
+      "tipp": "Ruf laut „Hinten!“ oder „Außen!“, wenn du hinterläufst. Dann weiß dein Mitspieler, dass du kommst.",
+      "video": null
+    },
+    {
+      "id": "kopf-rueckpass-steil",
+      "titel": "Zurück – und dann steil!",
+      "schwerpunkt": "dritter",
+      "art": "kopf",
+      "dauer": 5,
+      "ort": "Überall",
+      "material": [
+        "Nur dein Kopf"
+      ],
+      "ziel": "Ein Rückpass kann der Start für einen Angriff über den Dritten sein.",
+      "schritte": [
+        "Schau dir jedes Bild genau an.",
+        "Tippe auf die richtige Antwort.",
+        "Lies die Erklärung."
+      ],
+      "tipp": "Gelb sind wir, Rot ist der Gegner. Wir spielen nach rechts.",
+      "quiz": [
+        {
+          "frage": "A steht mit dem Rücken zum Tor, ein Gegner klebt an ihm. Wohin spielt A?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 56,
+                "y": 32,
+                "team": "wir",
+                "label": "A"
+              },
+              {
+                "x": 65,
+                "y": 32,
+                "team": "gegner"
+              },
+              {
+                "x": 40,
+                "y": 38,
+                "team": "wir",
+                "label": "B"
+              },
+              {
+                "x": 60,
+                "y": 12,
+                "team": "wir",
+                "label": "C"
+              }
+            ],
+            "ball": {
+              "x": 52,
+              "y": 35
+            }
+          },
+          "antworten": [
+            "Zurück zu B, der frei und mit Blick nach vorne steht",
+            "Aufdrehen und durch den Gegner"
+          ],
+          "richtig": 0,
+          "erklaerung": "Genau! B sieht das ganze Feld. Der Rückpass ist kein Rückschritt, sondern der Anfang."
+        },
+        {
+          "frage": "B hat den Ball. Wohin spielt B jetzt am besten?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 56,
+                "y": 32,
+                "team": "wir",
+                "label": "A"
+              },
+              {
+                "x": 65,
+                "y": 32,
+                "team": "gegner"
+              },
+              {
+                "x": 40,
+                "y": 38,
+                "team": "wir",
+                "label": "B",
+                "ich": true
+              },
+              {
+                "x": 62,
+                "y": 12,
+                "team": "wir",
+                "label": "C"
+              }
+            ],
+            "ball": {
+              "x": 43,
+              "y": 38
+            },
+            "pfeile": [
+              {
+                "von": [
+                  62,
+                  12
+                ],
+                "nach": [
+                  80,
+                  12
+                ],
+                "typ": "lauf"
+              }
+            ]
+          },
+          "antworten": [
+            "Wieder zu A",
+            "Steil in den Lauf von C"
+          ],
+          "richtig": 1,
+          "erklaerung": "Richtig! C startet in die Tiefe. Der Gegner schaut noch auf A – so ist C frei."
+        },
+        {
+          "frage": "Wann startet C am besten?",
+          "antworten": [
+            "Wenn der Rückpass zu B unterwegs ist",
+            "Wenn B den Ball schon lange hat"
+          ],
+          "richtig": 0,
+          "erklaerung": "Super! Beim Rückpass schauen viele Gegner zum Ball. Das ist der Moment für C."
+        }
+      ],
+      "video": null
+    },
+    {
+      "id": "kopf-zwischen-den-linien",
+      "titel": "Zwischen den Linien",
+      "schwerpunkt": "raum",
+      "art": "kopf",
+      "dauer": 5,
+      "ort": "Überall",
+      "material": [
+        "Nur dein Kopf"
+      ],
+      "ziel": "Du findest die Lücke zwischen den Gegner-Reihen.",
+      "schritte": [
+        "Schau dir jedes Bild genau an.",
+        "Tippe auf die richtige Antwort.",
+        "Lies die Erklärung."
+      ],
+      "tipp": "Gelb sind wir, Rot ist der Gegner. Wir spielen nach rechts.",
+      "quiz": [
+        {
+          "frage": "Die Gegner stehen in zwei Reihen. Wo bist du am gefährlichsten?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 30,
+                "y": 32,
+                "team": "wir",
+                "label": "B"
+              },
+              {
+                "x": 48,
+                "y": 18,
+                "team": "gegner"
+              },
+              {
+                "x": 48,
+                "y": 46,
+                "team": "gegner"
+              },
+              {
+                "x": 72,
+                "y": 22,
+                "team": "gegner"
+              },
+              {
+                "x": 72,
+                "y": 42,
+                "team": "gegner"
+              }
+            ],
+            "ball": {
+              "x": 33,
+              "y": 33
+            },
+            "zonen": [
+              {
+                "x": 54,
+                "y": 24,
+                "w": 12,
+                "h": 16,
+                "label": "1"
+              },
+              {
+                "x": 34,
+                "y": 4,
+                "w": 12,
+                "h": 10,
+                "label": "2"
+              }
+            ]
+          },
+          "antworten": [
+            "Feld 1 – zwischen den beiden Reihen",
+            "Feld 2 – weit vor der ersten Reihe"
+          ],
+          "richtig": 0,
+          "erklaerung": "Genau! Zwischen den Reihen bist du hinter der ersten Reihe. Bekommst du dort den Ball, sind zwei Gegner schon überspielt."
+        },
+        {
+          "frage": "Du bekommst den Ball zwischen den Linien. Was machst du zuerst?",
+          "antworten": [
+            "Schulterblick: Wo sind die Gegner hinter mir?",
+            "Den Ball sofort zurückspielen, ohne zu schauen"
+          ],
+          "richtig": 0,
+          "erklaerung": "Richtig! Wer vorher schaut, kann sich mit der Annahme gleich Richtung Tor drehen."
+        },
+        {
+          "frage": "Ein Gegner aus der ersten Reihe läuft zurück zu dir. Was jetzt?",
+          "antworten": [
+            "Stehen bleiben",
+            "In eine neue Lücke bewegen"
+          ],
+          "richtig": 1,
+          "erklaerung": "Super! Lücken wandern. Bleib in Bewegung und such dir die nächste freie Stelle."
+        }
+      ],
+      "video": null
+    },
+    {
+      "id": "seite-wechseln",
+      "titel": "Wechsel die Seite!",
+      "schwerpunkt": "raum",
+      "art": "mitBall",
+      "dauer": 10,
+      "ort": "Garten, Hof oder Bolzplatz",
+      "material": [
+        "1 Ball",
+        "4 Schuhe",
+        "1 Helfer"
+      ],
+      "ziel": "Merken, wo es eng wird – und den Ball auf die freie Seite bringen.",
+      "schritte": [
+        "Leg zwei Mini-Tore aus Schuhen, 8 Schritte auseinander. Das ist links und rechts.",
+        "Du dribbelst in der Mitte, 6 Schritte vor den Toren.",
+        "Dein Helfer läuft immer wieder vor eines der Tore und macht es „zu“.",
+        "Du schaust hoch und spielst oder dribbelst den Ball schnell zum anderen, freien Tor.",
+        "Triffst du das freie Tor, gibt es einen Punkt. 10 Versuche.",
+        "Profi-Stufe: Dein Helfer darf auch auf halbem Weg die Seite wechseln."
+      ],
+      "tipp": "Wenn es auf einer Seite eng ist, ist die andere Seite meistens frei. Kopf hoch, dann siehst du es!",
+      "video": null
+    },
+    {
+      "id": "kopf-unterzahl",
+      "titel": "Einer gegen zwei",
+      "schwerpunkt": "abwehr",
+      "art": "kopf",
+      "dauer": 5,
+      "ort": "Überall",
+      "material": [
+        "Nur dein Kopf"
+      ],
+      "ziel": "Du weißt, was zu tun ist, wenn du allein gegen zwei Angreifer verteidigst.",
+      "schritte": [
+        "Schau dir jedes Bild genau an.",
+        "Tippe auf die richtige Antwort.",
+        "Lies die Erklärung."
+      ],
+      "tipp": "Gelb sind wir, Rot ist der Gegner. Wir spielen nach rechts, der Gegner greift nach links an.",
+      "quiz": [
+        {
+          "frage": "Zwei Gegner kommen auf dich zu. Was ist dein wichtigstes Ziel?",
+          "skizze": {
+            "spieler": [
+              {
+                "x": 22,
+                "y": 32,
+                "team": "wir",
+                "ich": true
+              },
+              {
+                "x": 44,
+                "y": 24,
+                "team": "gegner"
+              },
+              {
+                "x": 44,
+                "y": 44,
+                "team": "gegner"
+              },
+              {
+                "x": 60,
+                "y": 32,
+                "team": "wir",
+                "label": "B"
+              }
+            ],
+            "ball": {
+              "x": 41,
+              "y": 25
+            },
+            "pfeile": [
+              {
+                "von": [
+                  60,
+                  32
+                ],
+                "nach": [
+                  40,
+                  32
+                ],
+                "typ": "lauf"
+              }
+            ]
+          },
+          "antworten": [
+            "Zeit gewinnen, bis B zurück ist",
+            "Sofort auf den Ball losstürmen"
+          ],
+          "richtig": 0,
+          "erklaerung": "Genau! Allein gegen zwei verlierst du leicht. Halte sie auf, bis Hilfe kommt."
+        },
+        {
+          "frage": "Wo stellst du dich hin?",
+          "antworten": [
+            "Zwischen die beiden Gegner, etwas näher zum Tor",
+            "Ganz nah an den Gegner ohne Ball"
+          ],
+          "richtig": 0,
+          "erklaerung": "Richtig! Zwischen den beiden kannst du den Pass und das Dribbling stören."
+        },
+        {
+          "frage": "Der Gegner mit Ball dribbelt jetzt allein aufs Tor zu. Was tust du?",
+          "antworten": [
+            "Ihn anlaufen und nach außen drängen",
+            "Stehen bleiben und zuschauen"
+          ],
+          "richtig": 0,
+          "erklaerung": "Super! Jetzt ist es ein 1 gegen 1. Lauf ihn an und lenk ihn weg vom Tor."
+        }
+      ],
+      "video": null
+    },
+    {
+      "id": "ball-wegspitzeln",
+      "titel": "Ball wegspitzeln",
+      "schwerpunkt": "abwehr",
+      "art": "mitBall",
+      "dauer": 8,
+      "ort": "Garten oder Hof",
+      "material": [
+        "1 Ball",
+        "1 Helfer"
+      ],
+      "ziel": "Den Ball mit der Fußspitze oder Innenseite wegspielen, ohne den Gegner zu treffen.",
+      "schritte": [
+        "Dein Helfer dribbelt langsam geradeaus.",
+        "Du läufst seitlich neben ihm mit, auf Höhe des Balls.",
+        "Wenn der Ball sich ein Stück von seinem Fuß entfernt: schnell mit dem vorderen Fuß dazwischen und den Ball wegspitzeln.",
+        "Nur den Ball treffen – nicht den Fuß deines Helfers!",
+        "5 Versuche, dann wird getauscht.",
+        "Profi-Stufe: Dein Helfer dribbelt etwas schneller."
+      ],
+      "tipp": "Geduld! Der beste Moment ist, wenn der Ball gerade vom Fuß weggerollt ist. Dann kommt dein Fuß dazwischen.",
+      "video": null
+    },
+    {
+      "id": "standfest",
+      "titel": "Standfest wie ein Baum",
+      "schwerpunkt": "abwehr",
+      "art": "ohneBall",
+      "dauer": 8,
+      "ort": "Überall (auch drinnen)",
+      "material": [
+        "1 Helfer",
+        "1 Kissen (optional)"
+      ],
+      "ziel": "Gutes Gleichgewicht – damit du im Zweikampf nicht so leicht umfällst.",
+      "schritte": [
+        "Stell dich auf ein Bein, das andere Knie leicht angehoben. 20 Sekunden halten, dann Beinwechsel.",
+        "Jetzt dasselbe mit geschlossenen Augen – schaffst du 10 Sekunden?",
+        "Stell dich wieder auf ein Bein. Dein Helfer wirft dir einen Ball oder ein Kissen zu, du fängst ihn und bleibst stehen.",
+        "Schulter an Schulter: Ihr steht nebeneinander und drückt ganz vorsichtig mit der Schulter gegen den anderen. Wer bleibt stehen?",
+        "Immer fair: Nur Schulter gegen Schulter, keine Hände, nicht schubsen.",
+        "2 Durchgänge von allem."
+      ],
+      "tipp": "Knie leicht beugen und den Bauch anspannen – dann stehst du stabil wie ein Baum.",
+      "video": null
+    },
+    {
+      "id": "finte-rueberschieben",
+      "titel": "Finte: Ball rüberschieben",
+      "schwerpunkt": "technik",
+      "art": "mitBall",
+      "dauer": 10,
+      "ort": "Garten, Hof oder großer Flur",
+      "material": [
+        "1 Ball",
+        "1 Schuh als Gegner"
+      ],
+      "ziel": "Den Ball blitzschnell von einem Fuß zum anderen schieben und am Gegner vorbei.",
+      "schritte": [
+        "Leg einen Schuh als Gegner 5 Schritte vor dich.",
+        "Dribble langsam auf den Schuh zu.",
+        "Kurz davor: Tipp den Ball mit der Innenseite des rechten Fußes zum linken Fuß.",
+        "Der linke Fuß nimmt ihn sofort mit und schiebt ihn seitlich am Schuh vorbei.",
+        "10× in die eine Richtung, 10× in die andere.",
+        "Profi-Stufe: Vorher eine Schuss-Täuschung, dann rüberschieben."
+      ],
+      "tipp": "Die beiden Berührungen müssen ganz schnell hintereinander kommen: „tipp-tapp“. Der Ball bleibt dabei nah an dir.",
+      "video": null
+    },
+    {
+      "id": "sitz-ballzauber",
+      "titel": "Ballzauber im Sitzen",
+      "schwerpunkt": "technik",
+      "art": "mitBall",
+      "dauer": 6,
+      "ort": "Drinnen, auf dem Boden",
+      "material": [
+        "1 Ball"
+      ],
+      "ziel": "Ballgefühl in den Füßen – perfekt für Regentage im Wohnzimmer.",
+      "schritte": [
+        "Setz dich auf den Boden, Hände hinter dir aufgestützt, Beine leicht angehoben.",
+        "Tick-Tack: Tipp den Ball zwischen deinen Innenseiten hin und her – 30 Sekunden.",
+        "Sohlen-Rolle: Roll den Ball mit der rechten Sohle vor und zurück, dann mit links – je 20 Mal.",
+        "Kreisel: Lass den Ball mit der Sohle im Kreis um den anderen Fuß wandern.",
+        "Klemme: Den Ball zwischen die Füße klemmen, Beine hoch und wieder runter – 10 Mal.",
+        "Alles zweimal."
+      ],
+      "tipp": "Nicht auf die Hände schauen, sondern auf den Ball. Leise und fein – der Ball soll nicht wegrollen.",
+      "video": null
+    },
+    {
+      "id": "ball-hochheben",
+      "titel": "Ball hochheben",
+      "schwerpunkt": "technik",
+      "art": "mitBall",
+      "dauer": 8,
+      "ort": "Garten, Hof oder Flur",
+      "material": [
+        "1 Ball"
+      ],
+      "ziel": "Den Ball vom Boden hochholen – ohne Hände – und dann weiterspielen.",
+      "schritte": [
+        "Leg den Ball vor dich. Stell die Fußspitze unter den Ball und heb ihn hoch in deine Hände.",
+        "Jetzt ohne Hände: Fußspitze drunter, anheben und sofort mit dem Oberschenkel oder Fuß weiterspielen.",
+        "Sohlen-Trick: Roll den Ball mit der Sohle zurück, schieb die Fußspitze schnell drunter und hebe ihn hoch.",
+        "Zwischen den Füßen: Klemm den Ball zwischen die Füße und spring leicht hoch, sodass der Ball nach oben fliegt.",
+        "Jede Art 10 Versuche. Welche klappt am besten?",
+        "Profi-Stufe: Nach dem Hochheben direkt 3× jonglieren."
+      ],
+      "tipp": "Ruhig und langsam anfangen. Der Trick kommt aus dem Fußgelenk, nicht aus dem ganzen Bein.",
+      "video": null
     }
   ]
 }
