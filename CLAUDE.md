@@ -17,8 +17,9 @@ Leitung, Spieler und Eltern – ca. 30 Mannschaften von der U6 bis zu den Herren
 | `supabase/teamzentrale.sql` | Datenbank der Teamzentrale (alle Tabellen `tz_*`), wiederholbar ausführbar | bereit |
 | `supabase/functions/` | Edge Functions: `anmeldung-mail` (Mail an info@svsoltau.de), `kalender` (ICS-Abo), `push` (Benachrichtigungen) | bereit |
 
-Geplant: Soccer Coach für **alle Jahrgänge** und mit der Teamzentrale verbinden (Kader aus `tz_spieler`,
-ein Login). Später weitere Vereins-Apps im selben Supabase-Projekt. Eine Arbeits-App/Dashboard von Robin
+**Entscheidung (Jan. 2027): Soccer Coach und Teamzentrale bleiben vorerst getrennte Apps**. Sie haben
+eigene Kinderliste bzw. eigenen Kader, eigenes Login und keine Verlinkung. Sie teilen sich nur Repository
+und Supabase-Projekt. Nicht ohne Rückfrage zusammenführen. Später weitere Vereins-Apps im selben Supabase-Projekt. Eine Arbeits-App/Dashboard von Robin
 gehört **nicht** in dieses Repository und nicht in dieses Supabase-Projekt.
 
 ## Technik-Regeln
